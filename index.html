@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taskupro</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Golfvalmentajan demo: swingin mittaus videosta, treeniohjelma ja kierrosten analyysi.">
+<meta name="apple-mobile-web-app-title" content="Taskupro">
+<meta name="theme-color" content="#0f5132">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <aside id="pitch">
+    <h1>Taskupro</h1>
+    <p>Golfvalmentaja puhelimessa. Demo toimii oikeasti: kokeile näitä.</p>
+    <ol>
+      <li><button data-go="swingi">Katso, miten swingi mitataan</button></li>
+      <li><button data-go="treeni">Tee kuukauden treeniohjelma</button></li>
+      <li><button data-go="kierrokset">Lisää kierros ja katso, mihin lyönnit menevät</button></li>
+      <li><button data-go="kehitys">Seuraa tasoitusta kohti tavoitetta</button></li>
+      <li><button data-act="paywall">Aloita ilmainen kokeilu</button></li>
+    </ol>
+    <p class="fine">Pelaaja, kierrokset ja aiemmat swingit ovat esimerkkejä.</p>
+  </aside>
+  <div id="phone">
+    <main id="view" tabindex="-1"></main>
+    <nav id="nav" aria-label="Päävalikko"></nav>
+    <div id="sheet" hidden><div id="scrim" data-act="close"></div><section id="panel" role="dialog" aria-modal="true" tabindex="-1"></section></div>
+    <p id="toast" role="status"></p>
+  </div>
+</div>
+<input id="file-cam" type="file" accept="video/*" capture="environment" hidden>
+<input id="file-lib" type="file" accept="video/*" hidden>
+<script src="engine.js"></script>
+<script src="swing.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
