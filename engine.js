@@ -204,6 +204,8 @@
   }
 
   // o.amp ja o.fin: takaswingin ja läpiviennin laajuus, o.sway/o.dip: sivuliikkeen ja korkeuden kerroin, o.arm: käsien koukistus
+  // Mailan pään paikka osumassa: samaan kohtaan se asetetaan myös alkuasennossa
+  const hitAt = {}, ballX = (sway, dip) => hitAt[sway + '_' + dip] ??= samplePose(SAMPLE.impact, { sway, dip }).club[0];
   function samplePose(t, o = {}) {
     const S = SAMPLE, { amp = 1, fin = 1, sway: kS = 1, dip: kD = 1, arm: kA = 1 } = o;
     const b = ease(clamp((t - S.start) / (S.top - S.start), 0, 1));
@@ -220,8 +222,9 @@
     const reach = (from, max) => { const v = sub(hand, from), l = len(v); if (l > max) hand = add(from, mul(v, max / l)); };
     reach(rs, 0.575); reach(ls, 0.578 - kA * 0.045 * b * (1 - d) - 0.08 * f * fin);
     const psi = phi + seq(95, 0, -70) / D;
-    const cdir = [-Math.sin(psi), Math.cos(psi) * Math.cos(0.5), -Math.cos(psi) * Math.sin(0.5) - 0.12];
-    const club = add(hand, mul(cdir, 0.93 / len(cdir)));
+    // Mailan pää käy maassa pallon takana sekä alkuasennossa että osumassa, muualla se kulkee swingin tasossa
+    const cdir = [-Math.sin(psi), Math.cos(psi) * Math.cos(0.5), -Math.cos(psi) * Math.sin(0.5) - 0.12], u = mul(cdir, 1 / len(cdir)), low = Math.pow(Math.max(0, Math.cos(psi)), 6);
+    const uy = u[1] + (clamp(-0.045 - hand[1], 0, 0.99) - u[1]) * low, still = Math.pow(1 - b, 8), ux = still > 0.01 ? u[0] + (ballX(kS, kD) - hand[0] - u[0]) * still : u[0], rest = Math.sqrt(Math.max(0, 1 - ux * ux - uy * uy)), club = add(hand, [ux, uy, u[2] <= 0 ? -rest : rest]);
     const la = [0.24, -0.06, 0], ra = [-0.24, -0.06 - f * fin * 0.09, f * fin * 0.05];
     const rk = ik(rh, ra, 0.45, 0.45, [-0.1 + f * fin * 0.9, 0, -1]), lk = ik(lh, la, 0.45, 0.45, [0.1, 0, -1]);
     const j = { nose: [headX, -1.63 + dip, -0.36 + f * 0.2], ls, rs, le: ik(ls, hand, 0.29, 0.29, [0.5, 1, 0]), re: ik(rs, hand, 0.29, 0.29, [-0.5, 1, 0.1]), lw: add(hand, [0.015, -0.02, 0]), rw: add(hand, [-0.015, 0.02, 0]), lh, rh, lk, rk, la, ra };

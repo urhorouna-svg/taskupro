@@ -85,7 +85,7 @@
       <section class="coach"><p>Valmentajan ohje</p><h2>${c.sum.title}</h2><p>${c.sum.body}</p>${seen ? `<p><b>${seen.title}.</b> ${seen.text}</p>` : ''}<div class="btns two"><button class="btn y" data-go="coach">Kysy lisää</button><button class="btn o" data-go="dna">Golf DNA</button></div></section>
       ${todo ? `<section class="sec"><h2>Näin pääset alkuun</h2><div>${[[st.rounds.length, 'Lisää kierros', 'näen, mihin lyönnit menevät', 'data-act="round"'], [st.swings.length, 'Kuvaa swingi', 'saat yhden selvän ohjeen', 'data-go="swingi"'], [Object.keys(st.done).length, 'Tee ensimmäinen treeni', 'opin, mikä on sinulle sopiva taso', 'data-go="treeni"']].map(([d, a, b, g]) => `<button class="row" ${g}><span><b>${a}</b><small>${d ? 'tehty' : b}</small></span><span class="dot ${d ? 'on' : ''}">${d ? '✓' : ''}</span></button>`).join('')}</div></section>` : ''}
       ${n ? `<section class="next"><p>Seuraava treeni, ${n.s.min} min</p><h2>${n.s.main ? E.AREAS[n.s.main] : 'Swingi'}</h2><p>${n.s.drills.map(d => d.n).join(', ')}</p><button class="btn" data-act="session" data-id="${n.s.id}">Aloita treeni</button></section>` : `<section class="next"><h2>Kuukauden treenit on tehty</h2><p>Kuvaa swingi uudelleen, niin näet, mikä muuttui.</p><button class="btn" data-go="swingi">Kuvaa swingi</button></section>`}
-      <section class="sec"><h2>Kentälle</h2><p>Sovellus tunnistaa reiän ja laskee väylät ja greenit puolestasi.</p><div class="btns"><button class="btn" data-act="gplay">${st.play ? `Jatka kierrosta, reikä ${st.play.holes[st.play.cur].n}` : 'Aloita kierros'}</button></div><div style="margin-top:8px">
+      <section class="sec"><h2>Kentälle</h2><p>Sovellus tunnistaa reiän ja laskee väylät ja greenit puolestasi.</p><div class="btns"><button class="btn" data-act="gplay">${st.play ? `Jatka kierrosta, ${hl(st.play.holes[st.play.cur])}` : 'Aloita kierros'}</button></div><div style="margin-top:8px">
         ${s ? `<button class="row" data-go="swingi"><span><b>${s.order[0] ? s.order[0].text.t : 'Swingissä ei selvää korjattavaa'}</b><small>swingi ${day(s.d)}, pisteet sadasta</small></span><span class="num">${s.score}</span></button>` : ''}
         <button class="row" data-act="round"><span><b>Lisää kierros käsin</b><small>${st.rounds.length ? 'viimeisin ' + day(st.rounds.at(-1).d) + ', ' + st.rounds.at(-1).score + ' lyöntiä' : 'lyönnit riittävät alkuun'}</small></span><span class="num">+</span></button>
       </div>${mode === 'esim' ? '<p class="fine" style="margin-top:8px">Valmiit kierrokset ja swingit ovat esimerkkejä. <button class="lnk" data-act="mode">Aloita uutena pelaajana</button></p>' : ''}</section>
@@ -129,7 +129,7 @@
     },
 
     kierrokset() {
-      const start = `<div class="btns"><button class="btn y" data-act="gplay">${st.play ? `Jatka kierrosta, reikä ${st.play.holes[st.play.cur].n}` : 'Aloita kierros'}</button><button class="btn o" data-act="round">Lisää käsin</button></div>`;
+      const start = `<div class="btns"><button class="btn y" data-act="gplay">${st.play ? `Jatka kierrosta, ${hl(st.play.holes[st.play.cur])}` : 'Aloita kierros'}</button><button class="btn o" data-act="round">Lisää käsin</button></div>`;
       const listed = `<div>${[...st.rounds].reverse().map(r => `<button class="row" data-act="rdetail" data-id="${esc(r.id)}"><span><b>${esc(r.course)}</b><small>${day(r.d, 1)}${r.holes && r.holes < 18 ? `, ${r.holes} reikää` : ''}${detail(r) ? `, ${r.putts} puttia, ${r.gir}/${r.holes || 18} greeniä` : ', vain lyönnit'}</small></span><span class="num">${r.score}</span></button>`).join('')}</div>`;
       if (!detailed().length) return `${top('Kierrokset')}<section class="sec"><h2>${st.rounds.length ? 'Lisää putit ja greenit' : 'Ei vielä kierroksia'}</h2><p>${st.rounds.length ? 'Pelkistä lyönneistä en näe vielä, mihin ne menevät. Aloita kierros kentällä, niin tiedot täyttyvät itsestään.' : 'Aloita kierros kentällä tai lisää vanha tuloskortista. Pelkät lyönnit riittävät alkuun.'}</p>${start}</section>${st.rounds.length ? `<section class="sec"><h2>Pelatut kierrokset</h2>${listed}</section>` : ''}`;
       const n = Math.min(span, detailed().length), a = E.losses(recent(n), st.target), t = a.list[0], mx = Math.max(1, ...a.list.map(x => Math.abs(x.v))), show = pro() ? a.list : a.list.slice(0, 1);
@@ -195,13 +195,15 @@
   function profile() {
     const status = st.plan === 'trial' ? `<b>Pro, ilmainen kokeilu</b><small>${trialLeft()} päivää jäljellä, sitten ${nf(PRICE[st.bill].p, 2)} € / ${PRICE[st.bill].per}</small>` : `<b>Ilmaisversio</b><small>${st.ended ? 'Kokeilu on päättynyt. ' : ''}${FREE_SWINGS} swingianalyysia kuussa</small>`;
     openSheet('Oma profiili', `<div class="row"><span>${status}</span>${st.plan === 'free' ? '' : '<button class="lnk" data-act="cancel">Peruuta</button>'}</div>${st.plan === 'free' ? '<div class="btns" style="margin:0 0 16px"><button class="btn y" data-act="paywall">Kokeile Prota ilmaiseksi</button></div>' : ''}
-      ${mode === 'uusi' ? `<label class="fl" for="hcp0">Virallinen tasoitus<input id="hcp0" type="text" inputmode="decimal" value="${st.hcp0 == null ? '' : nf(st.hcp0, 1)}" placeholder="ei vielä"></label><p style="height:12px"></p>` : ''}<label class="fl" for="target">Tavoitetasoitus: <span><b id="tv">${nf(st.target, 1)}</b></span><input type="range" id="target" min="0" max="36" step="0.5" value="${st.target}"></label>
+      ${mode === 'uusi' ? `<label class="fl" for="hcp0">Virallinen tasoitus<input id="hcp0" type="text" inputmode="decimal" value="${st.hcp0 == null ? '' : nf(st.hcp0, 1)}" placeholder="ei vielä"></label><p style="height:12px"></p>` : ''}${aimer()}
       <fieldset><legend>Kätisyys</legend><div class="light chips">${[['R', 'Oikea'], ['L', 'Vasen']].map(([k, n]) => `<button data-act="hand" data-id="${k}" aria-pressed="${st.hand === k}">${n}</button>`).join('')}</div></fieldset>${planForm()}
       <div class="btns" style="margin-top:22px"><button class="btn" data-act="close">Valmis</button><button class="btn o" data-act="mode">${mode === 'uusi' ? 'Näytä esimerkkipelaaja' : 'Aloita uutena pelaajana'}</button><button class="btn o" data-act="reset">Palauta demo alkuun</button></div><p class="fine" style="margin-top:10px">Tiedot tallentuvat vain tähän laitteeseen.</p>`);
   }
   // [avain, nimi, tyyppi, oletus, leveys, pienin, suurin, pakollinen]
   const FIELDS = [['course', 'Kenttä', 'text', '', 'w'], ['d', 'Päivä', 'date', ''], ['score', 'Lyönnit', 0, '', '', 54, 200, 1], ['putts', 'Putit', 0, '', '', 14, 80], ['gir', 'Osutut greenit (18)', 0, '', '', 0, 18], ['fir', 'Osutut väylät (14)', 0, '', '', 0, 14], ['pen', 'Rangaistuslyönnit', 0, '', '', 0, 40], ['ud', 'Onnistuneet pelastukset', 0, '', '', 0, 18], ['udAtt', 'Pelastusyritykset', 0, '', '', 0, 18], ['par', 'Kentän par', 0, 72, '', 54, 76, 1], ['cr', 'Course rating', 'dec', '', '', 50, 85], ['slope', 'Slope', 0, '', '', 55, 155]];
-  const courseList = () => `<datalist id="clubs">${(clubs || []).map(c => `<option value="${esc(c.n)}">`).join('')}</datalist>`;
+  const aimer = () => `<div class="aim"><label for="target">Tavoitetasoitus</label><b id="tv" class="num">${nf(st.target, 1)}</b><div><button type="button" data-act="aim" data-id="-0.5" aria-label="Pienennä tavoitetta">−</button><input type="range" id="target" min="0" max="36" step="0.5" value="${st.target}" style="--p:${st.target / 36}"><button type="button" data-act="aim" data-id="0.5" aria-label="Suurenna tavoitetta">+</button></div></div>`;
+  const named = () => (clubs || []).filter(c => c.n !== 'Nimetön kenttä');
+  const courseList = () => `<datalist id="clubs">${named().map(c => `<option value="${esc(c.n)}">`).join('')}</datalist>`;
   const parOf = n => { const c = (clubs || []).find(c => c.n === n && c.h.length === 18); return c ? c.h.reduce((s, h) => s + h[1], 0) : null; };
   function roundSheet() {
     const last = st.rounds.findLast(r => r.cr) || st.rounds.at(-1), v = st.draft || { course: last?.course ?? st.home ?? '', d: iso(new Date()), par: last?.par ?? parOf(st.home) ?? 72, cr: last?.cr && String(last.cr).replace('.', ','), slope: last?.slope };
@@ -277,11 +279,12 @@
   const chartRO = new ResizeObserver(() => drawChart());
 
   // ---------- Kierros kentällä ----------
-  let clubs = null, course = null, watch = null, fix = null, gpsErr = '', simT = 0;
+  const hn = h => h.s ? `${h.s} ${h.n}` : `Reikä ${h.n}`, hl = h => h.s ? hn(h) : `reikä ${h.n}`;
+  let clubs = null, pick = null, course = null, watch = null, fix = null, gpsErr = '', simT = 0;
   const loadClubs = async () => clubs ||= await (async () => { const r = await fetch('kentat.json'); if (!r.ok) throw Error('kentat ' + r.status); return r.json(); })();
   const P = () => st.play, cur = () => P().holes[P().cur], geo = h => h.i != null ? course?.holes[h.i] : null;
   const gpsOff = () => { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; clearTimeout(simT); fix = null; };
-  const addHole = g => { P().holes.push({ i: g?.i ?? null, n: g?.n ?? P().holes.length % 18 + 1, par: g?.par ?? 4, est: !g || g.est, shots: [], pen: 0, putts: null, fw: null }); P().cur = P().holes.length - 1; };
+  const addHole = g => { P().holes.push({ i: g?.i ?? null, ...(g?.sec ? { s: g.sec } : {}), n: g?.n ?? P().holes.length % 18 + 1, par: g?.par ?? 4, est: !g || g.est, shots: [], pen: 0, putts: null, fw: null }); P().cur = P().holes.length - 1; };
   const spots = () => Round.simulate(geo(cur()), P().seed + cur().i);
   const simMove = (k, ms) => { clearTimeout(simT); const s = spots(); simT = setTimeout(() => tab === 'peli' && P()?.demo && onFix(s[Math.min(k, s.length - 1)], 4), ms); };
   function onFix(p, acc) {
@@ -321,7 +324,7 @@
     if (p.name && !course) return `${top('Kierros')}<div class="busy"><h2>Avataan kenttäkarttaa</h2></div>`;
     const h = cur(), g = geo(h), r = Round.result(h, g), t = Round.total(p.holes, course), put = h.on || h.putts != null, last = p.cur === p.holes.length - 1;
     const step = (id, n, v) => `<div class="step"><span>${n}</span><button data-act="pstep" data-id="${id}-" aria-label="${n}, vähennä">−</button><b class="num">${v}</b><button data-act="pstep" data-id="${id}+" aria-label="${n}, lisää">+</button></div>`;
-    return `<header class="top hd"><button class="icon" data-act="phole" data-id="-1" ${p.cur ? '' : 'disabled'} aria-label="Edellinen reikä">‹</button><div><h1>Reikä ${h.n}</h1><p class="fine">${h.est ? `<button class="lnk" data-act="ppar">Par ${h.par}, muuta</button>` : `Par ${h.par}`}${g ? `, ${Math.round(g.len)} m` : ''}</p></div><button class="icon" data-act="phole" data-id="1" aria-label="${last ? 'Ohita reikä' : 'Seuraava reikä'}">›</button></header>
+    return `<header class="top hd"><button class="icon" data-act="phole" data-id="-1" ${p.cur ? '' : 'disabled'} aria-label="Edellinen reikä">‹</button><div><h1>${esc(hn(h))}</h1><p class="fine">${h.est ? `<button class="lnk" data-act="ppar">Par ${h.par}, muuta</button>` : `Par ${h.par}`}${g ? `, ${Math.round(g.len)} m` : ''}</p></div><button class="icon" data-act="phole" data-id="1" aria-label="${last ? 'Ohita reikä' : 'Seuraava reikä'}">›</button></header>
       ${put ? `<section class="sec put"><h2>Montako puttia?</h2><div class="pads">${[0, 1, 2, 3, 4, 5].map(n => `<button data-act="putts" data-id="${n}" aria-pressed="${h.putts === n}">${n}</button>`).join('')}</div>
         ${step('s', 'Lyöntejä ennen greeniä', h.shots.length)}${step('r', 'Rangaistuksia', h.pen)}${h.par > 3 ? `<div class="step"><span>Avaus väylällä</span><button class="wide" data-act="pfw" aria-pressed="${r.fir === true}">${r.fir == null ? 'Valitse' : r.fir ? 'Kyllä' : 'Ei'}</button></div>` : ''}
         ${h.putts == null ? '<button class="lnk" data-act="pout">En ole vielä greenillä</button>' : `<p><b>Tulos ${r.s} (${rel(r.s - h.par)})</b></p>`}</section>`
@@ -342,16 +345,31 @@
   function playSheet() {
     if (P()) { closeSheet(); return go('peli'); }
     openSheet('Aloita kierros', `<div id="gs"><h3>Etsitään kenttää</h3><p class="fine">Salli sijainti, niin tunnistan kentän ja reiän. Sijainti ei lähde puhelimesta.</p></div>
-      <section style="border-top:1px solid var(--line);margin-top:20px;padding-top:16px"><h3>Et ole kentällä?</h3><p class="fine">Kokeile samaa esimerkkipelaajalla. Kierrosta ei tallenneta.</p><label class="fl" for="dc" style="margin-top:10px">Kenttä<select id="dc"><option>Ladataan kenttiä</option></select></label><div class="btns"><button class="btn o" data-act="pdemo">Kokeile esimerkkikierrosta</button></div></section>`);
-    const say = h => { if ($('#gs')) $('#gs').innerHTML = h; }, free = '<div class="btns"><button class="btn o" data-act="pfree">Aloita ilman kenttäkarttaa</button></div>';
-    const ready = loadClubs().then(l => { if ($('#dc')) $('#dc').innerHTML = l.filter(c => c.h.length >= 9 && c.n !== 'Nimetön kenttä').map(c => `<option ${c.n === (st.home || 'Aura Golf') ? 'selected' : ''}>${esc(c.n)}</option>`).join(''); return l; });
+      <section style="border-top:1px solid var(--line);margin-top:20px;padding-top:16px"><h3>Hae kenttä itse</h3><label class="fl" for="dq" style="margin-top:10px">Kentän nimi<input id="dq" type="search" autocomplete="off" autocorrect="off" placeholder="esim. Kankaisten Golf"></label><div id="dl"><p class="fine">Ladataan kenttiä.</p></div></section>`);
+    const say = h => { if ($('#gs')) $('#gs').innerHTML = h; }, mapped = l => l.filter(c => c.h.length).length, free = '<div class="btns"><button class="btn o" data-act="pfree">Aloita ilman kenttäkarttaa</button></div>';
+    const ready = loadClubs().then(l => { hits(''); return l; });
     ready.catch(() => say(`<h3>Kenttiä ei saatu ladattua</h3><p>Tarkista verkkoyhteys. Voit silti laskea lyönnit.</p>${free}`));
     if (!navigator.geolocation) return say(`<h3>Sijainti ei ole käytössä</h3><p>Tämä selain ei anna sijaintia.</p>${free}`);
     navigator.geolocation.getCurrentPosition(async e => {
       const p = [e.coords.latitude, e.coords.longitude], l = await ready.catch(() => null); if (!l) return; const c = Round.nearest(l, p, 4000);
-      if (!c) return say(`<h3>Lähellä ei ole tuttua kenttää</h3><p>Kartalla on ${l.length} Suomen kenttää. Voit laskea lyönnit myös ilman karttaa.</p>${free}`);
-      course = Round.open(c); onFix(p, e.coords.accuracy); say(`<h3>${esc(c.n)}</h3><p>${c.h.length} reikää kartalla. Aloitat reiältä ${Round.first(course, p).n}.</p><div class="btns"><button class="btn y" data-act="pgo">Aloita kierros</button></div>`);
+      if (!c) return say(`<h3>Lähellä ei ole tuttua kenttää</h3><p>Kartalla on ${mapped(l)} Suomen kenttää. Voit laskea lyönnit myös ilman karttaa.</p>${free}`);
+      if (!c.h.length) { pick = c.n; hits(''); return say(`<h3>${esc(c.n)}</h3><p>Tämän kentän reikiä ei ole vielä kartalla. Lyönnit lasketaan silti, ja merkitset greenin itse.</p>${free}`); }
+      course = Round.open(c); onFix(p, e.coords.accuracy); say(`<h3>${esc(c.n)}</h3><p>${c.h.length} reikää kartalla. Aloitat: ${esc(hl((h => ({ n: h.n, s: h.sec }))(Round.first(course, p))))}.</p><div class="btns"><button class="btn y" data-act="pgo">Aloita kierros</button></div>`);
     }, e => say(`<h3>${e.code === 1 ? 'Sijaintilupaa ei annettu' : 'Sijaintia ei löytynyt'}</h3><p>${e.code === 1 ? 'Voit sallia sijainnin selaimen asetuksista tai laskea lyönnit ilman karttaa.' : 'Yritä uudelleen ulkona tai laske lyönnit ilman karttaa.'}</p>${free}`), { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
+  }
+  // Kenttähaku: kirjoitusasu saa taipua, yleissanat (golf, kenttä) eivät vaikuta
+  const plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  function findClubs(q) {
+    const w = plain(q).split(' ').filter(x => x && !/^(golf\w*|kent\w*|club|klubi)$/.test(x)); if (!w.length) return plain(q) ? named().filter(c => plain(c.n).includes(plain(q))) : [];
+    const score = c => { const n = plain(c.n); let s = 0; for (const x of w) { if (n.startsWith(x)) s += 4; else if ((' ' + n).includes(' ' + x)) s += 3; else if (n.includes(x)) s += 2; else if (x.length > 4 && (' ' + n).includes(' ' + x.slice(0, Math.max(4, x.length - 3)))) s += 1; else return 0; } return s; };
+    return named().map(c => ({ c, s: score(c) })).filter(x => x.s).sort((a, b) => b.s - a.s || a.c.n.localeCompare(b.c.n, 'fi')).map(x => x.c);
+  }
+  function hits(q) {
+    const e = $('#dl'); if (!e || !clubs) return; const typed = plain(q), all = typed ? findClubs(q) : named().filter(c => c.n === [pick, st.home, 'Aura Golf'].find(n => clubs.some(c => c.n === n))), l = all.slice(0, 6);
+    if (!l.some(c => c.n === pick)) pick = l.length === 1 || (!typed && l.length) ? l[0].n : null;
+    const c = l.find(c => c.n === pick), act = (a, t, k) => `<button class="btn ${k}" data-act="${a}">${t}</button>`;
+    e.innerHTML = l.length ? `<div class="hits">${l.map(c => `<button data-act="pickc" data-id="${esc(c.n)}" aria-pressed="${c.n === pick}"><b>${esc(c.n)}</b><small>${c.h.length ? `${c.h.length} reikää kartalla` : 'ei vielä karttaa'}</small></button>`).join('')}</div>${all.length > 6 ? `<p class="fine">${all.length - 6} muuta. Tarkenna hakua.</p>` : ''}${c ? `<div class="btns">${c.h.length ? act('pdemo', 'Kokeile esimerkkikierrosta', '') + act('preal', 'Aloita oikea kierros', 'o') : act('preal', 'Aloita ilman kenttäkarttaa', 'o')}</div>${c.h.length ? '<p class="fine" style="margin-top:8px">Esimerkkikierrosta ei tallenneta.</p>' : ''}` : ''}`
+      : '<p style="margin-top:10px">Kenttää ei löytynyt. Tarkista nimi tai laske lyönnit ilman karttaa.</p><div class="btns"><button class="btn o" data-act="pfree">Aloita ilman kenttäkarttaa</button></div>';
   }
   const begin = (o, g) => { st.play = { name: null, at: null, demo: false, holes: [], cur: 0, d: iso(new Date()), ...o }; addHole(g); save(); closeSheet(); go('peli'); view.focus({ preventScroll: true }); };
   function playEnd() {
@@ -359,7 +377,7 @@
     if (!t.holes) return openSheet('Lopetetaanko kierros?', '<p>Yhtään reikää ei ole vielä pelattu loppuun.</p><div class="btns"><button class="btn" data-act="close">Jatka kierrosta</button><button class="btn o" data-act="pdrop">Lopeta</button></div>');
     const fw = t.fN ? `${t.fHit}/${t.fN}` : '–', full = t.holes === 18;
     openSheet(`${t.score} lyöntiä`, `<p>${esc(p.name || 'Kierros')}, ${t.holes} reikää, ${rel(t.score - t.par)}</p><table style="margin-top:8px"><tbody>${[['Putit', t.putts], ['Greenit', `${t.gir}/${t.holes}`], ['Väylät', fw], ['Pelastukset', `${t.ud}/${t.udAtt}`], ['Rangaistukset', t.pen]].map(x => `<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join('')}</tbody></table>
-      <div class="card">${p.holes.map((h, i) => h.putts == null ? '' : (r => `<button data-act="pjump" data-id="${i}" class="${r.s < h.par ? 'u' : r.s > h.par + 1 ? 'o' : ''}" aria-label="Reikä ${h.n}, ${r.s} lyöntiä, korjaa"><small>${h.n}</small>${r.s}</button>`)(Round.result(h, geo(h)))).join('')}</div><p class="fine">Napauta reikää, jos jokin meni väärin.</p>
+      <div class="card">${p.holes.map((h, i) => h.putts == null ? '' : (r => `<button data-act="pjump" data-id="${i}" class="${r.s < h.par ? 'u' : r.s > h.par + 1 ? 'o' : ''}" aria-label="${esc(hn(h))}, ${r.s} lyöntiä, korjaa"><small>${h.n}</small>${r.s}</button>`)(Round.result(h, geo(h)))).join('')}</div><p class="fine">Napauta reikää, jos jokin meni väärin.</p>
       ${p.demo ? '<p style="margin-top:14px">Tämä oli esimerkki, joten kierrosta ei tallenneta.</p><div class="btns"><button class="btn" data-act="pdrop">Lopeta kokeilu</button><button class="btn o" data-act="close">Jatka</button></div>' : t.holes < 9 ? '<p style="margin-top:14px">Kierroksen voi tallentaa, kun vähintään yhdeksän reikää on pelattu.</p><div class="btns"><button class="btn" data-act="close">Jatka kierrosta</button><button class="btn o" data-act="pdrop">Hylkää kierros</button></div>'
         : `<form id="pf" novalidate>${full ? `<div class="f"><label for="pcr">Course rating<input id="pcr" name="cr" type="text" inputmode="decimal" value="${known.cr ? nf(known.cr, 1) : ''}"></label><label for="psl">Slope<input id="psl" name="slope" type="text" inputmode="numeric" value="${known.slope || ''}"></label></div><p class="fine" style="margin-top:8px">Löydät ne tuloskortista. Ne muistetaan ensi kerralla. Ilman niitä kierros ei vaikuta tasoitukseen.</p>` : '<p class="fine" style="margin-top:12px">Tasoitukseen lasketaan vain täydet 18 reiän kierrokset.</p>'}<p id="pe" class="bad" role="alert" style="font-weight:600"></p><div class="btns"><button class="btn y">Tallenna kierros</button><button type="button" class="btn o" data-act="close">Jatka kierrosta</button><button type="button" class="lnk" data-act="pdrop">Hylkää kierros</button></div></form>`}`);
   }
@@ -438,8 +456,8 @@
     const n = st.on || 0, box = (h, p, body, ok, skip) => `<section class="hello"><header class="top"><h1>Your Golf Coach</h1><button class="icon" data-act="mode" aria-label="Näytä esimerkkipelaaja" style="width:auto;padding:0 14px;border-radius:22px">Esimerkki</button></header><div class="dots" role="img" aria-label="Vaihe ${n + 1}/4">${[0, 1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div><h2>${h}</h2><p>${p}</p></section>
       <form id="wf" class="sec" novalidate>${body}<p id="we" class="bad" role="alert" style="margin-top:8px;font-weight:600"></p><div class="btns"><button class="btn y">${ok}</button>${skip ? `<button type="button" class="btn o" data-act="wskip">${skip}</button>` : ''}${n ? '<button type="button" class="lnk" data-act="wback">Takaisin</button>' : ''}</div></form>`;
     if (n === 0) return box('Mikä on tasoituksesi?', 'Tästä lähdetään. Voit muuttaa sitä myöhemmin.', `<label class="fl" for="w-h">Tasoitus<input id="w-h" name="h" class="huge" type="text" inputmode="decimal" value="${st.hcp0 == null ? '' : nf(st.hcp0, 1)}" placeholder="esim. 24,5"></label>`, 'Jatka', 'Minulla ei ole vielä tasoitusta');
-    if (n === 1) return box('Missä pelaat useimmin?', 'Kartalla on valmiina 131 suomalaista kenttää.', `${courseList()}<label class="fl" for="w-c">Kotikenttä<input id="w-c" name="c" type="text" maxlength="40" list="clubs" autocomplete="off" value="${esc(st.home || '')}" placeholder="Kirjoita kentän nimi"></label>`, 'Jatka', 'Ohita');
-    if (n === 2) return box('Mihin tähtäät?', 'Teen treeniohjelman tämän mukaan.', `<label class="fl" for="target">Tavoitetasoitus: <span><b id="tv">${nf(st.target, 1)}</b></span><input type="range" id="target" min="0" max="36" step="0.5" value="${st.target}"></label><fieldset><legend>Kätisyys</legend><div class="light chips">${[['R', 'Oikea'], ['L', 'Vasen']].map(([k, t]) => `<button type="button" data-act="hand" data-id="${k}" aria-pressed="${st.hand === k}">${t}</button>`).join('')}</div></fieldset>${planForm()}`, 'Jatka');
+    if (n === 1) return box('Missä pelaat useimmin?', 'Listalla on noin 140 suomalaista kenttää.', `${courseList()}<label class="fl" for="w-c">Kotikenttä<input id="w-c" name="c" type="text" maxlength="40" list="clubs" autocomplete="off" value="${esc(st.home || '')}" placeholder="Kirjoita kentän nimi"></label>`, 'Jatka', 'Ohita');
+    if (n === 2) return box('Mihin tähtäät?', 'Teen treeniohjelman tämän mukaan.', `${aimer()}<fieldset><legend>Kätisyys</legend><div class="light chips">${[['R', 'Oikea'], ['L', 'Vasen']].map(([k, t]) => `<button type="button" data-act="hand" data-id="${k}" aria-pressed="${st.hand === k}">${t}</button>`).join('')}</div></fieldset>${planForm()}`, 'Jatka');
     return box('Lisää viimeiset kierroksesi', 'Lyönnit riittävät. Muut tiedot voit lisätä myöhemmin.', `${courseList()}${[0, 1, 2].map(i => `<div class="f wr"><label class="w" for="w-c${i}">Kenttä<input id="w-c${i}" name="c${i}" type="text" maxlength="40" list="clubs" autocomplete="off" value="${i ? '' : esc(st.home || '')}"></label><label for="w-d${i}">Päivä<input id="w-d${i}" name="d${i}" type="date" value="${iso(plus(-7 * (i + 1)))}"></label><label for="w-s${i}">Lyönnit<input id="w-s${i}" name="s${i}" type="text" inputmode="numeric"></label></div>`).join('')}`, 'Valmis', 'Ohita, lisään myöhemmin');
   }
   function welcomeNext(f) {
@@ -458,7 +476,9 @@
   let vids = []; const stopVids = () => { vids.forEach(v => v.stop()); vids = []; };
   const MORE = {
     gplay: playSheet, pgo: () => begin({ name: course.name, at: course.c }, Round.first(course, fix?.p)), pfree: () => { course = null; begin({}, null); },
-    pdemo: async () => { const n = $('#dc').value, c = (await loadClubs()).find(c => c.n === n); if (!c) return; gpsOff(); course = Round.open(c); begin({ name: c.n, at: c.c, demo: true, seed: 1 + Math.floor(Math.random() * 900) }, Round.first(course, null)); },
+    pickc: d => { pick = d.id; hits($('#dq').value); },
+    preal: () => { const c = clubs?.find(c => c.n === pick); if (!c) return; gpsOff(); course = Round.open(c); begin({ name: c.n, at: c.c }, c.h.length ? Round.first(course, null) : null); },
+    pdemo: async () => { const c = (await loadClubs()).find(c => c.n === pick); if (!c?.h.length) return; gpsOff(); course = Round.open(c); begin({ name: c.n, at: c.c, demo: true, seed: 1 + Math.floor(Math.random() * 900) }, Round.first(course, null)); },
     shot: () => { const h = cur(), ok = fix && Date.now() - fix.t < (P().demo ? 1e9 : 6000) && fix.acc < 40; h.shots.push(ok ? { p: fix.p } : { p: null, w: Date.now() }); h.out = null; navigator.vibrate?.(30); save(); render(true); if (P().demo) simMove(h.shots.length, 700); },
     pundo: () => { const h = cur(); if (h.last === 'pen' && h.pen) h.pen--; else if (h.shots.length) h.shots.pop(); else h.pen = Math.max(0, h.pen - 1); h.last = null; h.out = h.shots.length; save(); render(true); if (P().demo) simMove(h.shots.length, 0); },
     ppen: () => { const h = cur(); h.pen++; h.last = 'pen'; save(); render(true); }, pon: () => { cur().on = true; save(); render(true); }, pout: () => { const h = cur(); h.on = false; h.out = h.shots.length; save(); render(true); },
@@ -466,7 +486,7 @@
     pstep: d => { const h = cur(), up = d.id[1] === '+'; if (d.id[0] === 'r') h.pen = E.clamp(h.pen + (up ? 1 : -1), 0, 9); else if (up) h.shots.push({ p: null }); else if (h.shots.length > 1) h.shots.pop(); save(); render(true); },
     pfw: () => { const h = cur(); h.fw = !Round.result(h, geo(h)).fir; save(); render(true); },
     putts: d => {
-      const h = cur(), p = P(); h.putts = +d.id; h.on = true; const r = Round.result(h, geo(h)), last = p.cur === p.holes.length - 1; toast(`Reikä ${h.n}: ${r.s} lyöntiä (${rel(r.s - h.par)})`);
+      const h = cur(), p = P(); h.putts = +d.id; h.on = true; const r = Round.result(h, geo(h)), last = p.cur === p.holes.length - 1; toast(`${hn(h)}: ${r.s} lyöntiä (${rel(r.s - h.par)})`);
       if (!last) p.cur = p.holes.length - 1; else if (p.holes.filter(x => x.putts != null).length >= Math.min(18, course && course.holes.length >= 18 ? 18 : 18)) { save(); render(); return playEnd(); } else addHole(geo(h) && Round.next(course, geo(h), p.holes.map(x => x.i)));
       save(); render(); if (p.demo) { fix = null; simMove(cur().shots.length, 0); }
     },
@@ -550,6 +570,7 @@
     week: d => { week = +d.id; render(true); }, span: d => { span = +d.id; render(true); },
     days: d => { st.days = +d.id; save(); refresh(); },
     place: d => { const has = st.places.includes(d.id); if (has && st.places.length === 1) return toast('Valitse vähintään yksi paikka.'); st.places = has ? st.places.filter(p => p !== d.id) : [...st.places, d.id]; save(); refresh(); },
+    aim: d => { aim(st.target + +d.id); save(); if (!sheet.hidden) render(true); },
     hand: d => { st.hand = d.id; save(); refresh(); },
     bill: d => { st.bill = d.id; save(); paywall(); },
     trial: () => { st.plan = 'trial'; st.trial = iso(new Date()); st.ended = false; save(); closeSheet(); render(); toast(`Pro on auki ${TRIAL} päivää. Maksuja ei veloiteta.`); },
@@ -566,8 +587,12 @@
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
   document.addEventListener('submit', e => { e.preventDefault(); ({ rf: saveRound, cf: chatSend, wf: welcomeNext, pf: playSave }[e.target.id])?.(e.target); });
+  // Säädintä vedettäessä päivitetään vain luku ja palkki. Muu näkymä piirretään, kun sormi nousee.
+  const aim = v => { st.target = Math.min(36, Math.max(0, v)); const r = $('#target'); if (+r.value !== st.target) r.value = st.target; r.style.setProperty('--p', st.target / 36); $('#tv').textContent = nf(st.target, 1); };
+  document.addEventListener('change', e => { if (e.target.id === 'target') { save(); if (!sheet.hidden) render(true); } });
   document.addEventListener('input', e => {
-    if (e.target.id === 'target') { st.target = +e.target.value; $('#tv').textContent = nf(st.target, 1); save(); render(true); }
+    if (e.target.id === 'target') aim(+e.target.value);
+    else if (e.target.id === 'dq') hits(e.target.value);
     else if (e.target.id === 'hcp0') { const v = Number(e.target.value.replace(',', '.')); st.hcp0 = e.target.value.trim() === '' || !(v >= -8 && v <= 54) ? null : v; save(); render(true); }
     else if (e.target.form?.id === 'rf') { st.draft = Object.fromEntries(new FormData(e.target.form)); save(); }
   });

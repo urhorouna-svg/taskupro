@@ -160,3 +160,12 @@ a{color:var(--link)}
 input.huge{min-height:76px!important;font:700 42px/1 var(--h)!important}.wr+.wr{border-top:1px solid var(--line);padding-top:14px;margin-top:16px}
 #nav{grid-template-columns:repeat(6,minmax(0,1fr))}#nav button{font-size:12px}@media(max-width:350px){#nav button{font-size:11px}#nav .mid span{width:44px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* tavoitteen säädin */
+.aim{text-align:center;margin-bottom:18px}.aim label{display:block;font-weight:600}.aim .num{display:block;font:700 56px/1.05 var(--h)}
+.aim>div{display:flex;align-items:center;gap:10px}.aim button{flex:none;width:48px;height:48px;border-radius:24px;background:var(--soft);font-size:26px;line-height:1;text-align:center}
+.aim input{flex:1;min-width:0;height:48px;-webkit-appearance:none;appearance:none;background:none;touch-action:pan-y;cursor:grab}.aim input:active{cursor:grabbing}
+.aim input::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:linear-gradient(var(--ball),var(--ball)) 0/calc(17px + (100% - 34px)*var(--p)) 100% no-repeat,var(--soft)}
+.aim input::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-11px;border-radius:50%;background:#fff;border:1px solid #0002;box-shadow:0 2px 8px #0005}
+.aim input::-moz-range-track{height:12px;border-radius:6px;background:var(--soft)}.aim input::-moz-range-progress{height:12px;border-radius:6px;background:var(--ball)}.aim input::-moz-range-thumb{width:34px;height:34px;border-radius:50%;background:#fff;border:1px solid #0002;box-shadow:0 2px 8px #0005}
+.hits{margin-top:10px;display:grid;gap:6px}.hits button{min-height:52px;padding:6px 14px;border-radius:12px;background:var(--soft);text-align:left;display:flex;justify-content:space-between;align-items:center;gap:12px}.hits small{flex:none}.hits [aria-pressed=true]{background:var(--turf);color:#fff}.hits [aria-pressed=true] small{color:#fff}

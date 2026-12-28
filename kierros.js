@@ -9,7 +9,7 @@
   const centre = g => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of g) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); } return [(a + b) / 2, (c + d) / 2]; };
 
   function open(c) {
-    return { name: c.n, c: c.c, holes: c.h.map(([n, par, est, l, g, ...f], i) => { const line = dec(l), green = g ? dec(g) : null; return { i, n: n || i + 1, par, est: !!est, line, green, pin: green ? centre(green) : line.at(-1), fair: f.map(dec), len: line.reduce((s, p, k) => k ? s + dist(line[k - 1], p) : 0, 0) }; }) };
+    return { name: c.n, c: c.c, holes: c.h.map(([n, par, est, l, g, ...f], i) => { const line = dec(l), green = g ? dec(g) : null; return { i, sec: c.s?.[i] || '', n: n || i + 1, par, est: !!est, line, green, pin: green ? centre(green) : line.at(-1), fair: f.map(dec), len: line.reduce((s, p, k) => k ? s + dist(line[k - 1], p) : 0, 0) }; }) };
   }
   const nearest = (list, pos, max = 5000) => { let b = null, m = max; for (const c of list) { const d = dist(c.c, pos); if (d < m) { m = d; b = c; } } return b; };
   const toGreen = (h, p) => h.green ? edge(p, h.green) : Math.max(0, dist(p, h.pin) - 14);
@@ -22,7 +22,10 @@
     return h && dist(h.line[0], pos) < 150 ? h : near(course.holes.filter(x => x.n === Math.min(...course.holes.map(y => y.n))), pos || course.c);
   }
   function next(course, cur, played) {
-    const free = course.holes.filter(h => !played.includes(h.i)), max = Math.max(...course.holes.map(h => h.n)), end = cur.pin;
+    const all = course.holes.filter(h => !played.includes(h.i)), own = all.filter(h => h.sec === cur.sec);
+    // Lenkki pelataan loppuun, sitten siirrytään lähimmän pelaamattoman lenkin ykköselle
+    if (cur.sec) { const c = own.filter(h => h.n > cur.n).sort((a, b) => a.n - b.n)[0] || near(all.filter(h => h.sec !== cur.sec && h.n === 1), cur.pin); if (c) return c; }
+    const free = all, max = Math.max(...course.holes.map(h => h.n)), end = cur.pin;
     for (let k = 1; k <= max; k++) { const c = free.filter(h => h.n === (cur.n + k - 1) % max + 1); if (c.length) return near(c, end); }
     return near(course.holes.filter(h => h.n === cur.n % max + 1), end) || course.holes[(cur.i + 1) % course.holes.length];
   }
