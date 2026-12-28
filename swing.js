@@ -4,6 +4,33 @@
   const BONES = [['ls', 'rs'], ['lh', 'rh'], ['ls', 'lh'], ['rs', 'rh'], ['ls', 'le'], ['le', 'lw'], ['rs', 're'], ['re', 'rw'], ['lh', 'lk'], ['lk', 'la'], ['rh', 'rk'], ['rk', 'ra']];
 
   // ---- Esimerkkipelaaja ----
+  // p = nivelten kuvapisteet. o: hand, club (puuttuu = ei mailaa), rFront, behind, look, side (kuvattu sivulta), hot (korostettu käsi)
+  function drawPlayer(c, p, o) {
+    const line = (pts, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.stroke(); };
+    const club = () => {
+      if (!o.club) return;
+      line([o.hand, o.club], 5, o.shaft || '#dfe5e8');
+      const a = Math.atan2(o.club[1] - o.hand[1], o.club[0] - o.hand[0]);
+      c.save(); c.translate(...o.club); c.rotate(a); c.fillStyle = '#39434a'; c.beginPath(); c.roundRect(-10, -26, 20, 34, 6); c.fill(); c.restore();
+      line([o.hand, [o.hand[0] + (o.club[0] - o.hand[0]) * 0.22, o.hand[1] + (o.club[1] - o.hand[1]) * 0.22]], 8, '#20272b');
+    };
+    if (o.behind) club();
+    const leg = (h, k, a, col) => { line([h, k], 44, col); line([k, a], 34, col); c.fillStyle = '#f6f6f2'; c.beginPath(); c.ellipse(a[0] + (o.side ? 12 : 0), a[1] + 16, o.side ? 38 : 30, 15, 0, 0, 7); c.fill(); };
+    const R = () => leg(p.rh, p.rk, p.ra, '#1d2f45'), L = () => leg(p.lh, p.lk, p.la, '#26405e'); if (o.side) { L(); R(); } else { R(); L(); }
+    const arm = (s, e, w, k) => { line([s, e], 27, o.hot === k ? '#ffd91a' : '#e8e4d8'); line([e, w], 19, o.hot === k ? '#ffd91a' : '#c98f68'); }, la = () => arm(p.ls, p.le, p.lw, 'l'), ra = () => arm(p.rs, p.re, p.rw, 'r');
+    if (!o.cross) o.rFront ? la() : ra();
+    c.fillStyle = '#26405e'; c.strokeStyle = '#26405e'; c.lineWidth = o.side ? 62 : 42; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(...p.lh); c.lineTo(...p.rh); c.stroke();
+    c.fillStyle = c.strokeStyle = '#f4f1e6'; c.lineWidth = o.side ? 56 : 40; c.beginPath(); [p.ls, p.rs, p.rh, p.lh].forEach((q, i) => i ? c.lineTo(q[0], q[1] - (i > 1 ? 24 : 0)) : c.moveTo(...q)); c.closePath(); c.stroke(); c.fill();
+    const n = E.mid(p.ls, p.rs), hd = [p.nose[0] * 0.75 + n[0] * 0.25, p.nose[1] - 4];
+    line([n, hd], 30, '#b97f5a');
+    c.fillStyle = '#c98f68'; c.beginPath(); c.ellipse(hd[0], hd[1], 33, 41, 0, 0, 7); c.fill();
+    c.fillStyle = '#0f5132'; c.beginPath(); c.ellipse(hd[0], hd[1] - 14, 36, 32, 0, Math.PI, 0); c.fill();
+    c.beginPath(); c.ellipse(hd[0] + (o.look || 0), hd[1] - 12, 34, 8, 0, 0, 7); c.fill();
+    if (o.cross) { la(); ra(); } else o.rFront ? ra() : la();
+    if (!o.behind) club();
+    if (!o.cross) { c.fillStyle = '#fff'; c.beginPath(); c.arc(o.hand[0], o.hand[1], 15, 0, 7); c.fill(); }
+    return hd;
+  }
   function drawSample(c, t) {
     const f = E.sampleFrame(t), p = f.im, W = S.W, H = S.H, g = c.createLinearGradient(0, 0, 0, H * 0.62);
     g.addColorStop(0, '#7fc0dd'); g.addColorStop(1, '#fbe6b0'); c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -15,31 +42,8 @@
     c.fillStyle = '#4e9a50'; c.fillRect(0, 760, W, H);
     c.fillStyle = '#2e7a48'; c.beginPath(); c.moveTo(130, 775); c.lineTo(590, 775); c.lineTo(680, 925); c.lineTo(40, 925); c.fill();
     c.fillStyle = '#0003'; c.beginPath(); c.ellipse(E.mid(p.la, p.ra)[0], p.la[1] + 22, 165, 20, 0, 0, 7); c.fill();
-    const line = (pts, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.stroke(); };
     const ball = [W * 0.5 + 8, 884], fly = t - S.impact;
-    const club = () => {
-      line([f.hand, f.club], 5, '#dfe5e8');
-      const a = Math.atan2(f.club[1] - f.hand[1], f.club[0] - f.hand[0]);
-      c.save(); c.translate(...f.club); c.rotate(a); c.fillStyle = '#39434a'; c.beginPath(); c.roundRect(-10, -26, 20, 34, 6); c.fill(); c.restore();
-      line([f.hand, [f.hand[0] + (f.club[0] - f.hand[0]) * 0.22, f.hand[1] + (f.club[1] - f.hand[1]) * 0.22]], 8, '#20272b');
-    };
-    const behind = t > S.start + 0.5 && t < S.top + 0.14 || t > S.impact + 0.32;
-    if (behind) club();
-    const leg = (h, k, a, col) => { line([h, k], 44, col); line([k, a], 34, col); c.fillStyle = '#f6f6f2'; c.beginPath(); c.ellipse(a[0], a[1] + 16, 30, 15, 0, 0, 7); c.fill(); };
-    leg(p.rh, p.rk, p.ra, '#1d2f45'); leg(p.lh, p.lk, p.la, '#26405e');
-    const arm = (s, e, w) => { line([s, e], 27, '#e8e4d8'); line([e, w], 19, '#c98f68'); };
-    const rFront = f.w.rs[2] < f.w.ls[2];
-    rFront ? arm(p.ls, p.le, p.lw) : arm(p.rs, p.re, p.rw);
-    c.fillStyle = '#26405e'; c.strokeStyle = '#26405e'; c.lineWidth = 42; c.lineJoin = 'round'; c.beginPath(); c.moveTo(...p.lh); c.lineTo(...p.rh); c.stroke();
-    c.fillStyle = c.strokeStyle = '#f4f1e6'; c.lineWidth = 40; c.beginPath(); [p.ls, p.rs, p.rh, p.lh].forEach((q, i) => i ? c.lineTo(q[0], q[1] - (i > 1 ? 24 : 0)) : c.moveTo(...q)); c.closePath(); c.stroke(); c.fill();
-    const n = E.mid(p.ls, p.rs), hd = [p.nose[0] * 0.75 + n[0] * 0.25, p.nose[1] - 4];
-    line([n, hd], 30, '#b97f5a');
-    c.fillStyle = '#c98f68'; c.beginPath(); c.ellipse(hd[0], hd[1], 33, 41, 0, 0, 7); c.fill();
-    c.fillStyle = '#0f5132'; c.beginPath(); c.ellipse(hd[0], hd[1] - 14, 36, 32, 0, Math.PI, 0); c.fill();
-    const look = t < S.impact + 0.12 ? 0 : 26 * E.clamp((t - S.impact - 0.12) * 4, 0, 1); c.beginPath(); c.ellipse(hd[0] + look, hd[1] - 12, 34, 8, 0, 0, 7); c.fill();
-    rFront ? arm(p.rs, p.re, p.rw) : arm(p.ls, p.le, p.lw);
-    if (!behind) club();
-    c.fillStyle = '#fff'; c.beginPath(); c.arc(f.hand[0], f.hand[1], 15, 0, 7); c.fill();
+    drawPlayer(c, p, { hand: f.hand, club: f.club, rFront: f.w.rs[2] < f.w.ls[2], behind: t > S.start + 0.5 && t < S.top + 0.14 || t > S.impact + 0.32, look: t < S.impact + 0.12 ? 0 : 26 * E.clamp((t - S.impact - 0.12) * 4, 0, 1) });
     if (fly < 0.02) { c.fillStyle = '#ffd91a'; c.beginPath(); c.arc(...ball, 9, 0, 7); c.fill(); }
     else if (fly < 0.4) { c.fillStyle = '#ffd91a'; c.beginPath(); c.arc(ball[0] + fly * 950, ball[1] - fly * 1500, 9 - fly * 14, 0, 7); c.fill(); }
   }
@@ -198,5 +202,5 @@
     setRate(r) { this.rate = r; if (this.src.video) this.src.video.playbackRate = r; }
     destroy() { this.pause(); this.src.free?.(); }
   }
-  window.Swing = { sampleSource, videoSource, Player };
+  window.Swing = { drawPlayer, sampleSource, videoSource, Player };
 }

@@ -1,4 +1,4 @@
-// Taskupron laskenta: swingin mittaus, tasoitus, lyöntihävikki ja treeniohjelma.
+// Your Golf Coachin laskenta: swingin mittaus, tasoitus, lyöntihävikki ja treeniohjelma.
 // Ei käytä DOM:ia, joten tämän voi testata sellaisenaan Nodella.
 (function (root) {
   const D = 180 / Math.PI;
@@ -203,26 +203,27 @@
     return add(add(a, mul(u, x)), mul(p, h));
   }
 
-  function samplePose(t) {
-    const S = SAMPLE;
+  // o.amp ja o.fin: takaswingin ja läpiviennin laajuus, o.sway/o.dip: sivuliikkeen ja korkeuden kerroin, o.arm: käsien koukistus
+  function samplePose(t, o = {}) {
+    const S = SAMPLE, { amp = 1, fin = 1, sway: kS = 1, dip: kD = 1, arm: kA = 1 } = o;
     const b = ease(clamp((t - S.start) / (S.top - S.start), 0, 1));
     const dRaw = clamp((t - S.top) / (S.impact - S.top), 0, 1), d = Math.pow(dRaw, 1.8), dh = ease(dRaw);
     const f = 1 - Math.pow(1 - clamp((t - S.impact) / (S.finish - S.impact), 0, 1), 2.2);
-    const seq = (top, imp, end, dd = d) => b * top + dd * (imp - top) + f * (end - imp);
+    const seq = (top, imp, end, dd = d) => b * amp * top + dd * (imp - amp * top) + f * fin * (end - imp);
     const phi = seq(152, 0, -158) / D, sh = seq(64, -18, -95) / D, hp = seq(40, -38, -88, dh) / D;
-    const sway = seq(-0.095, 0.05, 0.1, dh), headX = seq(-0.05, -0.02, 0.08), dip = seq(0.02, 0.01, -0.06);
+    const sway = kS * seq(-0.095, 0.05, 0.1, dh), headX = kS * seq(-0.05, -0.02, 0.08), dip = kD * seq(0.02, 0.01, -0.06);
     const hip = [sway, -0.93, 0], chest = [sway * 0.5 + seq(-0.01, -0.03, 0.05), -1.38 + dip * 0.6, -0.2 + f * 0.16];
     const pair = (c, w, a, tilt) => [[c[0] + w * Math.cos(a), c[1] + tilt, c[2] - w * Math.sin(a)], [c[0] - w * Math.cos(a), c[1] - tilt, c[2] + w * Math.sin(a)]];
     const [ls, rs] = pair(chest, 0.195, sh, seq(0.06, -0.05, 0.02) - 0.015), [lh, rh] = pair(hip, 0.125, hp, 0);
     const beta = 0.62, R = 0.6;
     let hand = add(chest, [-R * Math.sin(phi), R * Math.cos(phi) * Math.cos(beta) + 0.03, -R * Math.cos(phi) * Math.sin(beta) * 0.9 - 0.06]);
     const reach = (from, max) => { const v = sub(hand, from), l = len(v); if (l > max) hand = add(from, mul(v, max / l)); };
-    reach(rs, 0.575); reach(ls, 0.578 - 0.045 * b * (1 - d) - 0.08 * f);
+    reach(rs, 0.575); reach(ls, 0.578 - kA * 0.045 * b * (1 - d) - 0.08 * f * fin);
     const psi = phi + seq(95, 0, -70) / D;
     const cdir = [-Math.sin(psi), Math.cos(psi) * Math.cos(0.5), -Math.cos(psi) * Math.sin(0.5) - 0.12];
     const club = add(hand, mul(cdir, 0.93 / len(cdir)));
-    const la = [0.24, -0.06, 0], ra = [-0.24, -0.06 - f * 0.09, f * 0.05];
-    const rk = ik(rh, ra, 0.45, 0.45, [-0.1 + f * 0.9, 0, -1]), lk = ik(lh, la, 0.45, 0.45, [0.1, 0, -1]);
+    const la = [0.24, -0.06, 0], ra = [-0.24, -0.06 - f * fin * 0.09, f * fin * 0.05];
+    const rk = ik(rh, ra, 0.45, 0.45, [-0.1 + f * fin * 0.9, 0, -1]), lk = ik(lh, la, 0.45, 0.45, [0.1, 0, -1]);
     const j = { nose: [headX, -1.63 + dip, -0.36 + f * 0.2], ls, rs, le: ik(ls, hand, 0.29, 0.29, [0.5, 1, 0]), re: ik(rs, hand, 0.29, 0.29, [-0.5, 1, 0.1]), lw: add(hand, [0.015, -0.02, 0]), rw: add(hand, [-0.015, 0.02, 0]), lh, rh, lk, rk, la, ra };
     return { t, j, hand, club, sh };
   }
@@ -240,13 +241,16 @@
   const diff = r => (r.score - r.cr) * 113 / r.slope;
   // Maailman tasoitusjärjestelmän taulukko: [kierroksia, parhaita, korjaus]
   const WHS = [[3, 1, -2], [4, 1, -1], [5, 1, 0], [6, 2, -1], [8, 2, 0], [11, 3, 0], [14, 4, 0], [16, 5, 0], [18, 6, 0], [19, 7, 0], [20, 8, 0]];
+  // Tasoitukseen lasketaan vain täydet kierrokset, joista tiedetään kentän vaikeus
+  const counts = r => r.cr > 0 && r.slope > 0 && (r.holes || 18) === 18;
   function handicap(rounds) {
-    const last = rounds.slice(-20).map(diff).sort((a, b) => a - b), n = last.length;
+    const last = rounds.filter(counts).slice(-20).map(diff).sort((a, b) => a - b), n = last.length;
     if (n < 3) return null;
     const [, k, adj] = WHS.find(r => n <= r[0]);
     return Math.min(54, Math.round((mean(last.slice(0, k)) + adj) * 10) / 10);
   }
-  const history = rounds => rounds.map((r, i) => ({ d: r.d, v: handicap(rounds.slice(0, i + 1)) })).filter(x => x.v != null);
+  const history = all => { const rounds = all.filter(counts); return hist(rounds); };
+  const hist = rounds => rounds.map((r, i) => ({ d: r.d, v: handicap(rounds.slice(0, i + 1)) })).filter(x => x.v != null);
 
   // Suuntaa antava vertailutaso tasoituksen mukaan: väylät %, greenit %, putit, pelastukset %, rangaistukset
   const BENCH = [[0, 55, 60, 31, 50, 0.6], [5, 52, 46, 32, 40, 0.9], [10, 49, 34, 33, 32, 1.3], [15, 47, 25, 34, 26, 1.8], [20, 44, 18, 35, 21, 2.4], [30, 38, 8, 37.5, 14, 3.6], [54, 28, 2, 41, 7, 6]];
@@ -257,14 +261,15 @@
     return { fir: v[1], gir: v[2], putts: v[3], ud: v[4], pen: v[5] };
   }
   function stats(rounds) {
-    const s = k => rounds.reduce((a, r) => a + r[k], 0), n = rounds.length;
-    return { n, score: s('score') / n, fir: 100 * s('fir') / (14 * n), gir: 100 * s('gir') / (18 * n), putts: s('putts') / n, pen: s('pen') / n, ud: s('udAtt') ? 100 * s('ud') / s('udAtt') : null };
+    const n = rounds.length, f = rounds.filter(r => r.fir != null), s = k => rounds.reduce((a, r) => a + (r[k] || 0), 0);
+    const per = k => { const q = rounds.filter(r => r[k] != null); return q.length ? q.reduce((a, r) => a + r[k] * 18 / (r.holes || 18), 0) / q.length : null; }, gir = per('gir');
+    return { n, score: per('score'), fir: f.length ? 100 * f.reduce((a, r) => a + r.fir, 0) / (14 * f.length) : null, gir: gir == null ? null : 100 * gir / 18, putts: per('putts'), pen: per('pen'), ud: s('udAtt') ? 100 * s('ud') / s('udAtt') : null };
   }
   const AREAS = { short: 'Lähipeli', approach: 'Lähestymiset', putt: 'Putit', tee: 'Avaukset' };
   function losses(rounds, target) {
     const s = stats(rounds), b = bench(target), g = (b.gir - s.gir) / 100 * 18;
     const v = {
-      tee: (b.fir - s.fir) / 100 * 14 * 0.35 + (s.pen - b.pen),
+      tee: (s.fir == null ? 0 : (b.fir - s.fir) / 100 * 14 * 0.35) + (s.pen - b.pen),
       approach: g * 0.8,
       short: s.ud == null ? 0 : (b.ud - s.ud) / 100 * 18 * (1 - s.gir / 100),
       putt: s.putts - (b.putts - g * 0.35)
@@ -279,7 +284,7 @@
     { id: 'shoulder1', fix: 'shoulder', place: 'kr', min: 10, n: 'Maila hartioilla', how: ['Aseta maila hartioillesi ja ota aloitusasento.', 'Kierrä, kunnes mailan pää osoittaa palloon.', 'Pidä kaksi sekuntia ja palaa.'], goal: w => `${8 + w * 2} toistoa niin, että mailan pää osoittaa palloon` },
     { id: 'hip1', fix: 'hip', place: 'k', min: 8, n: 'Takamus seinään', how: ['Seiso selkä seinään päin, noin 5 cm irti.', 'Kosketa takaswingissä seinää takimmaisella pakaralla.', 'Kosketa alaswingissä etummaisella.'], goal: w => `${10 + w * 2} puhdasta toistoa` },
     { id: 'sway1', fix: 'sway', place: 'kr', min: 10, n: 'Tuoli lantion vieressä', how: ['Aseta tuoli tai bägi parin sentin päähän takalantiosta.', 'Tee takaswingi koskematta siihen.', 'Jos kosketat, aloita sarja alusta.'], goal: w => `${6 + w * 2} swingiä peräkkäin ilman kosketusta` },
-    { id: 'head1', fix: 'head', place: 'k', min: 8, n: 'Otsa seinää vasten', how: ['Nojaa otsalla kevyesti seinään, pyyhe välissä.', 'Tee hidas swingi ilman mailaa.', 'Paine otsalla pysyy samana koko ajan.'], goal: w => `${10 + w * 2} hidasta toistoa` },
+    { id: 'head1', fix: 'head', place: 'k', min: 8, n: 'Otsa seinää vasten', how: ['Nojaa otsalla kevyesti seinään, pyyhe välissä.', 'Laita kädet ristiin rinnalle ja kierrä hitaasti taakse ja eteen.', 'Paine otsalla pysyy samana koko ajan.'], goal: w => `${10 + w * 2} hidasta toistoa` },
     { id: 'arm1', fix: 'arm', place: 'kr', min: 10, n: 'Kolmen vartin swingi', how: ['Lopeta takaswingi, kun etukäsi on vaakatasossa.', 'Tarkista, että kyynärpää on suorana.', 'Lyö siitä läpi loppuun asti.'], goal: w => `${6 + w}/10 lyöntiä etukäsi suorana` },
     { id: 'rise1', fix: 'rise', place: 'kr', min: 8, n: 'Rintakehä pallon päällä', how: ['Tee puolikas swingi.', 'Pysäytä osuman jälkeen, kun maila on vyötärön korkeudella.', 'Katseen pitää olla yhä pallon paikassa.'], goal: w => `${8 + w} pysäytystä hyvässä asennossa` },
     { id: 'short1', area: 'short', place: 'k', min: 10, n: 'Chippi pyyhkeelle', how: ['Aseta pyyhe matolle noin kolmen metrin päähän.', 'Käytä pehmeää palloa tai harjoituspalloa.', 'Paino on etujalalla koko lyönnin ajan.'], goal: w => `${3 + w}/10 palloa ensimmäisellä pompulla pyyhkeelle` },
@@ -296,11 +301,13 @@
   ];
   const PLACE = { k: 'Koti', r: 'Range', g: 'Kenttä' };
 
-  function plan({ days, places, areas, fault }) {
+  // prefer: { harjoitus: miksi juuri tälle pelaajalle }, lvl: { harjoitus: tason muutos palautteen mukaan }
+  function plan({ days, places, areas, fault, prefer = {}, lvl = {} }) {
     const okPlace = d => [...d.place].some(p => places.includes(p));
-    const pool = a => { const all = DRILLS.filter(d => d.area === a), ok = all.filter(okPlace); return ok.length ? ok : []; };
+    const pool = a => { const all = DRILLS.filter(d => d.area === a), ok = all.filter(okPlace); return ok.sort((x, y) => !!prefer[y.id] - !!prefer[x.id]); };
     const swing = DRILLS.find(d => d.fix === fault && okPlace(d));
     const usable = areas.filter(a => pool(a).length);
+    const must = DRILLS.filter(d => prefer[d.id] && d.area && !usable.slice(0, 2).includes(d.area) && okPlace(d));
     const weeks = [], use = {};
     const next = a => { const p = pool(a); use[a] = (use[a] || 0) + 1; return p[(use[a] - 1) % p.length]; };
     for (let w = 0; w < 4; w++) {
@@ -311,15 +318,15 @@
         const put = d => { if (d && !ds.some(x => x.id === d.id)) ds.push(d); };
         if (swing) put(swing);
         if (main) { put(next(main)); }
-        if (side) { put(next(side)); }
+        if (must.length && s % 2 === 1) put(must[w % must.length]); else if (side) { put(next(side)); }
         if (ds.length < 3 && main) put(next(main));
-        ses.push({ id: `w${w + 1}s${s + 1}`, main, drills: ds.map(d => ({ id: d.id, n: d.n, min: d.min, how: d.how, goal: d.goal(w), kind: d.fix ? 'Swingi' : AREAS[d.area], place: PLACE[[...d.place].find(p => places.includes(p))] })), min: ds.reduce((a, d) => a + d.min, 0) });
+        ses.push({ id: `w${w + 1}s${s + 1}`, main, drills: ds.map(d => ({ id: d.id, n: d.n, min: d.min, how: d.how, goal: d.goal(clamp(w + (lvl[d.id] || 0), 0, 4)), lvl: lvl[d.id] || 0, why: prefer[d.id], kind: d.fix ? 'Swingi' : AREAS[d.area], place: PLACE[[...d.place].find(p => places.includes(p))] })), min: ds.reduce((a, d) => a + d.min, 0) });
       }
       weeks.push({ n: w + 1, title: ['Oikea liike', 'Toistoja', 'Painetta mukaan', 'Mittaa tulos'][w], ses });
     }
     return weeks;
   }
 
-  const api = { JOINTS, METRICS, AREAS, SAMPLE, PLACE, DRILLS, fromMediaPipe, findSwing, analyse, report, samplePose, sampleFrame, sampleFrames, handicap, history, bench, stats, losses, plan, diff, mid, clamp };
+  const api = { counts, JOINTS, METRICS, AREAS, SAMPLE, PLACE, DRILLS, fromMediaPipe, findSwing, analyse, report, samplePose, sampleFrame, sampleFrames, handicap, history, bench, stats, losses, plan, diff, mid, clamp };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);
