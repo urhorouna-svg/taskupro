@@ -36,7 +36,7 @@
     line(pts, w, col, dash) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.setLineDash(dash || []); c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.stroke(); c.setLineDash([]); },
     arrow(a, b, w, col) { this.line([a, b], w, col); const t = Math.atan2(b[1] - a[1], b[0] - a[0]), q = s => [b[0] - Math.cos(t + s) * w * 3.2, b[1] - Math.sin(t + s) * w * 3.2]; this.line([q(0.6), b, q(-0.6)], w, col); },
     ball(x, y, r = 8, h = 0) { this.oval(x + 3, y + r * 0.7, r, r * 0.45, '#0004'); Swing.pill(c, x, y - h, r); },
-    text(t, x, y, o = {}) { const { size = 30, bg = '#0a2f1fdd', col = '#fff', w = 700 } = o; c.save(); if (this.flip) { c.translate(W, 0); c.scale(-1, 1); x = W - x; } c.font = `${w} ${size}px "Barlow Condensed","Arial Narrow",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; const m = c.measureText(t).width / 2 + size * 0.45; x = cl(x, m + 6, W - m - 6); if (bg) { c.fillStyle = bg; c.beginPath(); c.roundRect(x - m, y - size * 0.68, m * 2, size * 1.36, size * 0.4); c.fill(); } c.fillStyle = col; c.fillText(t, x, y + size * 0.06); c.restore(); },
+    text(t, x, y, o = {}) { const { size = 30, bg = '#101216dd', col = '#fff', w = 700 } = o; c.save(); if (this.flip) { c.translate(W, 0); c.scale(-1, 1); x = W - x; } c.font = `${w} ${size * 0.86}px "Inter Tight",system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; const m = c.measureText(t).width / 2 + size * 0.45; x = cl(x, m + 6, W - m - 6); if (bg) { c.fillStyle = bg; c.beginPath(); c.roundRect(x - m, y - size * 0.68, m * 2, size * 1.36, size * 0.4); c.fill(); } c.fillStyle = col; c.fillText(t, x, y + size * 0.06); c.restore(); },
     ok(x, y, yes) { this.dot(x, y, 26, yes ? '#1f8a4c' : '#c22b1c', '#fff', 4); this.line(yes ? [[x - 11, y + 1], [x - 3, y + 10], [x + 12, y - 9]] : [[x - 9, y - 9], [x + 9, y + 9]], 6, '#fff'); if (!yes) this.line([[x + 9, y - 9], [x - 9, y + 9]], 6, '#fff'); },
     flag(x, y, h = 90) { this.oval(x, y, 9, 4, '#0a2f1f'); this.line([[x, y], [x, y - h]], 4, '#fff'); c.fillStyle = '#e23b2a'; c.beginPath(); c.moveTo(x + 2, y - h); c.lineTo(x + h * 0.44, y - h * 0.85); c.lineTo(x + 2, y - h * 0.7); c.fill(); },
     // Taustat piirretään kerran muistiin, jotta toisto pysyy sulavana
@@ -86,7 +86,7 @@
     tempo1: { d: [3, 4.2, 4.4], f(g, s, p) {
       g.range();
       if (s === 0) { const [, q] = rep(p, 2), t = chip(q); person(g, t, { amp: 0.55, fin: 0.5 }); fly(g, (t - S.impact) * 1.8); g.text('Puolikas swingi', 360, 40); }
-      if (s === 1) { const t = key(p, [[0, S.start], [0.12, S.start], [0.66, S.top], [0.84, S.impact], [0.95, S.finish], [1, 2.5]]); person(g, t); fly(g, (t - S.impact) * 1.8); const w = p < 0.12 ? '' : p < 0.3 ? 'YY' : p < 0.48 ? 'KAA' : p < 0.66 ? 'KOO' : 'NYT'; if (w) g.text(w, 600, 130, { size: 84, bg: w === 'NYT' ? '#ffd91a' : '#0a2f1fdd', col: w === 'NYT' ? '#0a2f1f' : '#fff' }); }
+      if (s === 1) { const t = key(p, [[0, S.start], [0.12, S.start], [0.66, S.top], [0.84, S.impact], [0.95, S.finish], [1, 2.5]]); person(g, t); fly(g, (t - S.impact) * 1.8); const w = p < 0.12 ? '' : p < 0.3 ? 'YY' : p < 0.48 ? 'KAA' : p < 0.66 ? 'KOO' : 'NYT'; if (w) g.text(w, 600, 130, { size: 84, bg: w === 'NYT' ? '#ffd91a' : '#101216dd', col: w === 'NYT' ? '#0a2f1f' : '#fff' }); }
       if (s === 2) { const [i, q] = rep(p, 2), t = swing(q); person(g, t); if (i) fly(g, (t - S.impact) * 1.8); g.text(i ? '15 kertaa pallolla' : '10 kertaa ilman palloa', 360, 40); }
     } },
     shoulder1: { d: [2.6, 3.4, 3], f(g, s, p) {
@@ -119,11 +119,14 @@
       g.range(); const o = { amp: 0.55, fin: 0.34, sway: 0.2, dip: 0 }, t = s === 0 ? key(p, [[0.1, S.start], [0.6, S.top], [0.95, S.impact]]) : s === 1 ? key(p, [[0, S.impact], [0.25, 2.2]]) : 2.2, P = person(g, t, { ...o, look: 0 });
       if (s) { g.line([[P.head[0] - 90, P.head[1] - 26], [P.head[0] + 90, P.head[1] - 26]], 4, '#ffd91a', [10, 10]); } if (s === 2) { g.line([[P.head[0], P.head[1] + 10], [FB[0], FB[1] - 12]], 4, '#ffd91a', [9, 9]); g.dot(FB[0], FB[1], 15, null, '#ffd91a', 4); } else fly(g, (t - S.impact) * 1.8); g.text(['Puolikas swingi', 'Pysäytä vyötärön korkeudelle', 'Katse pallon paikassa'][s], 360, 40);
     } },
-    short1: { d: [2.6, 3.2, 3.2], f(g, s, p) {
-      g.room(); const o = { x: 150, y: 500, s: 0.5, ...CH }, b = spot(o), T = [520, 500]; g.c.fillStyle = '#6cae7a'; g.c.beginPath(); g.c.moveTo(40, 470); g.c.lineTo(690, 470); g.c.lineTo(715, 535); g.c.lineTo(10, 535); g.c.fill(); g.rect(T[0] - 60, T[1] - 14, 120, 28, '#fff', 5); g.rect(T[0] - 60, T[1] - 4, 120, 5, '#4d8fd6');
-      const t = s === 0 ? S.start : chip(p), P = person(g, t, o); if (s === 0) { g.arrow([170, 420], [T[0] - 70, 420], 5, '#c22b1c'); g.arrow([T[0] - 70, 420], [170, 420], 5, '#c22b1c'); g.text('3 metriä', 340, 385, { size: 38 }); g.ball(...b, 5); }
-      else { const k = (p - 0.545) / 0.25; k < 0 ? g.ball(...b, 5) : k < 1 ? lob(g, b, T, 130, k, 5) : lob(g, T, [600, 505], 22, (p - 0.8) / 0.12, 5); if (k > 1) g.dot(T[0], T[1], 14 + (k - 1) * 40, null, '#ffd91a', 5); }
-      if (s === 2) { g.dot(P.lk[0], P.lk[1] + 20, 28, null, '#ffd91a', 6); g.text('Paino etujalalla', 360, 40); } else g.text(['Pyyhe maaliksi', 'Pehmeä pallo, lyhyt swingi'][s], 360, 40);
+    short1: { d: [2.8, 3.6, 4], f(g, s, p) {
+      g.range(false); g.oval(505, 502, 208, 30, '#7fce7a'); g.oval(505, 501, 200, 26, '#93de8d'); const o = { x: 120, y: 500, s: 0.5, ...CH }, b = spot(o), T = [400, 500], H0 = [610, 497], E0 = [584, 504]; g.flag(...H0, 120);
+      const tee = () => { g.line([[T[0], T[1] + 6], [T[0], T[1] - 12]], 5, '#ffd91a'); g.line([[T[0] - 8, T[1] - 13], [T[0] + 8, T[1] - 13]], 6, '#ffd91a'); };
+      if (s === 0) { person(g, S.start, o); g.ball(...b, 5); if (p > 0.2) tee(); if (p > 0.45) { g.arrow([306, 440], [T[0], 440], 5, '#fff'); g.text('2 askelta', 354, 400, { size: 30 }); } }
+      else { const [i, q] = rep(p, s === 1 ? 2 : 1), t = chip(q), P = person(g, t, o), k = (q - 0.545) / (s === 1 ? 0.24 : 0.18), L = [T[0] + (s === 1 ? [-20, 8][i] : 6), T[1] + 2]; tee();
+        k < 0 ? g.ball(...b, 5) : k < 1 ? lob(g, b, L, 80, k, 5) : roll(g, L, s === 1 ? [E0[0] - 60 + i * 34, E0[1] + 4] : E0, (k - 1) / (s === 1 ? 0.85 : 1.3), 5); if (k > 1 && k < 1.6) g.dot(L[0], L[1], 12 + (k - 1) * 40, null, '#ffd91a', 5);
+        if (s === 1 && p < 0.27) g.dot(P.lk[0], P.lk[1] + 20, 28, null, '#ffd91a', 6); if (s === 2 && k > 1) { g.line([L, E0], 3, '#ffffffb0', [4, 9]); if (k > 2.2) g.ok(530, 420, true); } }
+      g.text(['Tii merkiksi greenille', p < 0.27 ? 'Paino etujalalla' : 'Ensimmäinen pomppu tiin viereen', 'Loput rullaa reiälle'][s], 360, 40);
     } },
     short2: { d: [2.8, 4.4, 2.8], f(g, s, p) {
       green(g); const h = [430, 260], B = [[120, 120], [260, 48], [470, 26], [650, 110], [700, 290], [610, 470], [410, 515], [190, 470], [80, 310]]; g.flag(...h, 110);

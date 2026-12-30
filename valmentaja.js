@@ -27,7 +27,7 @@
     parts.push(`${n === 1 ? 'Viimeisin kierros oli' : `${n === 2 ? 'Kahden' : 'Kolmen'} viimeisen kierroksen keskiarvo on`} ${nf(x.now.score)} lyöntiä${Math.abs(diff) >= 0.5 ? `, ${nf(Math.abs(diff), Math.abs(diff) % 1 < 0.05 || Math.abs(diff) % 1 > 0.95 ? 0 : 1)} ${diff > 0 ? 'parempi' : 'heikompi'} kuin sitä ennen` : ''}.`);
     if (!x.focus && l.v <= 0.2) return { title: 'Pelaat jo tavoitetasollasi', body: parts[0] + ' Nosta tavoitetta profiilista, niin löydetään seuraava kehityskohde.', area: null };
     parts.push(why(a, x)); parts.push(DO[a]);
-    return { title: `Seuraavaksi keskitytään ${INTO[a]}`, body: parts.join(' '), area: a, own: !!x.focus && x.focus !== l.id };
+    return { title: `Seuraavaksi keskitytään ${INTO[a]}`, body: parts.join(' '), tip: parts.slice(1).join(' '), area: a, own: !!x.focus && x.focus !== l.id };
   }
 
   // [tunnistus, vastaus]. Ensimmäinen osuma voittaa, joten tarkemmat ovat ylempänä.

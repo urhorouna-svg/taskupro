@@ -44,7 +44,8 @@
   const detail = r => r.putts != null && r.gir != null, detailed = () => st.rounds.filter(detail), recent = n => detailed().slice(-n);
   // Itse ilmoitettu tasoitus pätee, kunnes sovelluksella on kahdeksan täyttä kierrosta
   const hcp = () => st.hcp0 != null && st.rounds.filter(E.counts).length < 8 ? st.hcp0 : E.handicap(st.rounds);
-  let span = 5, tab = 'koti', src = null, player = null, focusM = null, stop = null, cam = null, bad = null, week = 0, open = null;
+  let span = 5, tab = 'koti', src = null, player = null, focusM = null, stop = null, cam = null, bad = null, week = 0, open = null, first = false;
+  try { first = !q.has('esimerkki') && !localStorage.getItem('taskupro.avaus'); } catch { }
 
   const dna = () => DNA.learn({
     rounds: detailed(), swings: st.swings.map(s => ({ bad: E.report(s.vals, {}, { soft: s.soft }).order.map(m => m.id) })), done: st.done, areas: r => E.losses(r, st.target).list,
@@ -66,10 +67,10 @@
   function nextSession() { const w = makePlan(); for (const x of w) for (const s of x.ses) if (!sesDone(s)) return { w: x, s }; return null; }
 
   const ICON = {
-    koti: '<path d="M4 21V4l11 4-11 4"/><path d="M2 21h20"/>', swingi: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
-    treeni: '<path d="M5 12l4 4L19 6"/><path d="M4 21h16"/>', kierrokset: '<path d="M5 3h14v18H5z"/><path d="M9 8h6M9 12h6M9 16h3"/>', kehitys: '<path d="M3 6l6 6 4-3 8 9"/><path d="M21 12v6h-6"/>', coach: '<path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>'
+    koti: '<path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/>', swingi: '<path d="M4 8h3.5L9 6h6l1.5 2H20v11H4z"/><circle cx="12" cy="13" r="3.2"/>',
+    treeni: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', kierrokset: '<path d="M7 21V4l10 3.6L7 11"/>', coach: '<path d="M5 5h14v10.5H11L7 19v-3.5H5z"/>'
   };
-  const TABS = { koti: 'Koti', treeni: 'Treeni', swingi: 'Swingi', kierrokset: 'Kierrokset', kehitys: 'Kehitys', coach: 'Coach' };
+  const TABS = { koti: 'Koti', treeni: 'Treeni', swingi: 'Swingi', kierrokset: 'Kierrokset', coach: 'Coach' };
   const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
   const top = t => `<header class="top"><h1>${t}</h1><button class="icon" data-act="profile" aria-label="Oma profiili ja tilaus">OP</button></header>`;
   const proBand = (t, p) => pro() ? '' : `<section class="pro"><h2>${t}</h2><p>${p}</p><button class="btn y" data-act="paywall">Kokeile ${TRIAL} päivää ilmaiseksi</button></section>`;
@@ -79,17 +80,20 @@
     koti() {
       if (st.fresh) return welcome();
       const h = hcp(), hist = E.history(st.rounds), from = st.hcp0 ?? hist[0]?.v ?? h, k = h == null ? 0 : E.clamp((from - h) / Math.max(0.1, from - st.target), 0, 1);
-      const n = nextSession(), s = lastSwing(), c = ctx(), seen = c.dna.traits.find(t => !t.good), todo = !st.rounds.length || !st.swings.length;
+      const n = nextSession(), s = lastSwing(), c = ctx(), todo = !st.rounds.length || !st.swings.length, worst = c.loss?.list[0];
+      const d = n && (n.s.drills.find(x => x.kind === E.AREAS[n.s.main]) || n.s.drills[0]), play = `<button class="btn o" data-act="gplay">${st.play ? `Jatka kierrosta, ${hl(st.play.holes[st.play.cur])}` : 'Aloita kierros'}</button>`;
       return `<section id="hero"><header class="top"><h1>Your Golf Coach</h1><button class="icon" data-act="profile" aria-label="Oma profiili ja tilaus">OP</button></header>
-        <div class="big"><p>Tasoitus</p><p class="num">${h == null ? '–' : nf(h, 1)}</p><p>${h == null ? (st.hcp0 === null ? 'Ei vielä tasoitusta' : 'Lisää kolme kierrosta') : h <= st.target ? 'Tavoite saavutettu' : `${nf(h - st.target, 1)} tavoitteeseen`}</p></div>${hole(k)}</section>
-      <section class="coach"><p>Valmentajan ohje</p><h2>${c.sum.title}</h2><p>${c.sum.body}</p>${seen ? `<p><b>${seen.title}.</b> ${seen.text}</p>` : ''}<div class="btns two"><button class="btn y" data-go="coach">Kysy lisää</button><button class="btn o" data-go="dna">Golf DNA</button></div></section>
+        <p class="lab"><span>Tasoitus</span><span>Tavoite ${nf(st.target, 1)}</span></p>
+        <button class="big" data-go="kehitys">${ball(k)}<span class="num">${h == null ? '–' : nf(h, 1)}</span><span class="to">${h == null ? (st.hcp0 === null ? 'Ei vielä tasoitusta' : 'Lisää kolme kierrosta') : h <= st.target ? 'Tavoite saavutettu' : `${nf(h - st.target, 1)} tavoitteeseen`}</span></button></section>
+      <section class="next">${n ? `<h2>Tänään: ${d.n[0].toLowerCase() + d.n.slice(1)}</h2><p>${worst && worst.id === n.s.main && worst.v > 0.2 ? `${worst.name} ${worst.id === 'short' ? 'vie' : 'vievät'} sinulta eniten lyöntejä. ` : ''}${n.s.drills.length} harjoitusta, ${n.s.min} min.</p><div class="btns ${st.play ? '' : 'two'}"><button class="btn y" data-act="session" data-id="${n.s.id}">Harjoittele</button>${play}</div>` : `<h2>Kuukauden treenit on tehty</h2><p>Kuvaa swingi uudelleen, niin näet, mikä muuttui.</p><div class="btns ${st.play ? '' : 'two'}"><button class="btn y" data-go="swingi">Kuvaa swingi</button>${play}</div>`}</section>
       ${todo ? `<section class="sec"><h2>Näin pääset alkuun</h2><div>${[[st.rounds.length, 'Lisää kierros', 'näen, mihin lyönnit menevät', 'data-act="round"'], [st.swings.length, 'Kuvaa swingi', 'saat yhden selvän ohjeen', 'data-go="swingi"'], [Object.keys(st.done).length, 'Tee ensimmäinen treeni', 'opin, mikä on sinulle sopiva taso', 'data-go="treeni"']].map(([d, a, b, g]) => `<button class="row" ${g}><span><b>${a}</b><small>${d ? 'tehty' : b}</small></span><span class="dot ${d ? 'on' : ''}">${d ? '✓' : ''}</span></button>`).join('')}</div></section>` : ''}
-      ${n ? `<section class="next"><p>Seuraava treeni, ${n.s.min} min</p><h2>${n.s.main ? E.AREAS[n.s.main] : 'Swingi'}</h2><p>${n.s.drills.map(d => d.n).join(', ')}</p><button class="btn" data-act="session" data-id="${n.s.id}">Aloita treeni</button></section>` : `<section class="next"><h2>Kuukauden treenit on tehty</h2><p>Kuvaa swingi uudelleen, niin näet, mikä muuttui.</p><button class="btn" data-go="swingi">Kuvaa swingi</button></section>`}
-      <section class="sec"><h2>Kentälle</h2><p>Sovellus tunnistaa reiän ja laskee väylät ja greenit puolestasi.</p><div class="btns"><button class="btn" data-act="gplay">${st.play ? `Jatka kierrosta, ${hl(st.play.holes[st.play.cur])}` : 'Aloita kierros'}</button></div><div style="margin-top:8px">
+      <section class="coach"><p>Valmentajan ohje</p><h2>${c.sum.title}</h2><p>${c.sum.tip || c.sum.body}</p><div class="btns two"><button class="btn o" data-go="coach">Kysy lisää</button><button class="btn o" data-go="dna">Golf DNA</button></div></section>
+      <section class="sec rows">
         ${s ? `<button class="row" data-go="swingi"><span><b>${s.order[0] ? s.order[0].text.t : 'Swingissä ei selvää korjattavaa'}</b><small>swingi ${day(s.d)}, pisteet sadasta</small></span><span class="num">${s.score}</span></button>` : ''}
-        <button class="row" data-act="round"><span><b>Lisää kierros käsin</b><small>${st.rounds.length ? 'viimeisin ' + day(st.rounds.at(-1).d) + ', ' + st.rounds.at(-1).score + ' lyöntiä' : 'lyönnit riittävät alkuun'}</small></span><span class="num">+</span></button>
-      </div>${mode === 'esim' ? '<p class="fine" style="margin-top:8px">Valmiit kierrokset ja swingit ovat esimerkkejä. <button class="lnk" data-act="mode">Aloita uutena pelaajana</button></p>' : ''}</section>
-      ${proBand('Koko valmentaja käyttöön', 'Kaikki swingin mittaukset, neljän viikon ohjelma ja tarkka erittely siitä, mihin lyönnit menevät.')}`;
+        <button class="row" data-go="kehitys"><span><b>Kehitys</b><small>tasoitus, kierrokset ja swingit ajan mukana</small></span><span>›</span></button>
+        <button class="row" data-act="round"><span><b>Lisää kierros käsin</b><small>${st.rounds.length ? 'viimeisin ' + day(st.rounds.at(-1).d) + ', ' + st.rounds.at(-1).score + ' lyöntiä' : 'lyönnit riittävät alkuun'}</small></span><span class="num">+</span></button></section>
+      ${proBand('Koko valmentaja käyttöön', 'Kaikki mittaukset, neljän viikon ohjelma ja tarkka erittely lyönneistä.')}
+      ${mode === 'esim' ? '<p class="fine note">Valmiit kierrokset ja swingit ovat esimerkkejä. <button class="lnk" data-act="mode">Aloita uutena pelaajana</button></p>' : ''}`;
     },
 
     swingi() {
@@ -120,8 +124,8 @@
     treeni() {
       const w = makePlan(), all = w.flatMap(x => x.ses), dn = all.filter(sesDone).length, l = detailed().length ? E.losses(recent(5), st.target).list : [], s = lastSwing(), mine = w.flatMap(x => x.ses.flatMap(q => q.drills)).filter(d => d.why || d.lvl).length;
       week = Math.min(week, 3); const cur = w[week], locked = !pro() && week > 0;
-      return `${top('Treeniohjelma')}<section class="sec" style="padding-top:8px"><p>${st.focus ? `Painotus: <b>${Coach.NAME[st.focus]}</b>, koska valitsit sen. <button class="lnk" data-act="unfocus">Poista valinta</button>` : l[0] ? `Painotus: <b>${l[0].name.toLowerCase()}</b> ja ${l[1].name.toLowerCase()}, koska niissä menee eniten lyöntejä.` : 'Lisää kierros puttien ja greenien kanssa, niin ohjelma painottuu heikoimpaan osa-alueeseen.'} ${s?.order[0] ? `Swingistä mukana: ${E.METRICS[s.order[0].id].name.toLowerCase()}.` : ''}${mine ? ` <button class="lnk" data-go="dna">${mine} harjoitusta on valittu Golf DNA:si perusteella</button>` : ''}</p>
-        <div class="meter" role="img" aria-label="${dn} treeniä ${all.length}:stä tehty"><i style="width:${100 * dn / all.length}%"></i></div><p class="fine">${dn}/${all.length} treeniä tehty</p>
+      return `${top('Treeniohjelma')}<section class="sec"><p>${st.focus ? `Painotus: <b>${Coach.NAME[st.focus]}</b>, koska valitsit sen. <button class="lnk" data-act="unfocus">Poista valinta</button>` : l[0] ? `Painotus: <b>${l[0].name.toLowerCase()}</b> ja ${l[1].name.toLowerCase()}, koska niissä menee eniten lyöntejä.` : 'Lisää kierros puttien ja greenien kanssa, niin ohjelma painottuu heikoimpaan osa-alueeseen.'} ${s?.order[0] ? `Swingistä mukana: ${E.METRICS[s.order[0].id].name.toLowerCase()}.` : ''}${mine ? ` <button class="lnk" data-go="dna">${mine} harjoitusta on valittu Golf DNA:si perusteella</button>` : ''}</p>
+        <div class="meter" role="img" aria-label="${dn} treeniä ${all.length}:stä tehty"><i style="width:${100 * dn / all.length}%"></i></div><p class="fine">${dn}/${all.length} treeniä tehty</p>${l[0] && (st.focus || l[0].id) === 'short' && !st.places.some(p => p !== 'k') ? '<p class="why">Lähipeliä treenataan rangella tai kentällä. Lisää paikka sivun alareunasta, niin se tulee mukaan ohjelmaan.</p>' : ''}
         <div class="light chips">${w.map((x, i) => `<button data-act="week" data-id="${i}" aria-pressed="${i === week}">Viikko ${x.n}</button>`).join('')}</div></section>
       <section class="sec"><h2>${cur.title}</h2>${locked ? `<div class="lock"><p>Viikot 2–4 vaikeutuvat sitä mukaa, kun tulokset paranevat.</p><div class="btns"><button class="btn y" data-act="paywall">Avaa koko ohjelma</button></div></div>` :
         `<div>${cur.ses.map((x, i) => `<div class="ses"><button data-act="session" data-id="${x.id}"><span class="dot ${sesDone(x) ? 'on' : ''}">${sesDone(x) ? '✓' : i + 1}</span><span><b>${x.main ? E.AREAS[x.main] : 'Swingi'}</b><small class="fine" style="display:block">${x.drills.map(d => d.n).join(', ')}</small></span><span class="fine">${x.min} min</span></button></div>`).join('')}</div>`}</section>
@@ -134,7 +138,7 @@
       if (!detailed().length) return `${top('Kierrokset')}<section class="sec"><h2>${st.rounds.length ? 'Lisää putit ja greenit' : 'Ei vielä kierroksia'}</h2><p>${st.rounds.length ? 'Pelkistä lyönneistä en näe vielä, mihin ne menevät. Aloita kierros kentällä, niin tiedot täyttyvät itsestään.' : 'Aloita kierros kentällä tai lisää vanha tuloskortista. Pelkät lyönnit riittävät alkuun.'}</p>${start}</section>${st.rounds.length ? `<section class="sec"><h2>Pelatut kierrokset</h2>${listed}</section>` : ''}`;
       const n = Math.min(span, detailed().length), a = E.losses(recent(n), st.target), t = a.list[0], mx = Math.max(1, ...a.list.map(x => Math.abs(x.v))), show = pro() ? a.list : a.list.slice(0, 1);
       const tips = { short: `Pelastat ${nf(a.s.ud ?? 0)} % ohi menneistä greeneistä. Tavoitetasolla luku on noin ${nf(a.b.ud)} %.`, putt: `Sinulla on ${nf(a.s.putts, 1)} puttia kierroksella. Tavoitetasolla niitä on noin ${nf(a.b.putts)}.`, approach: `Osut ${nf(a.s.gir * 0.18, 1)} greeniin kierroksella. Tavoitetasolla osumia on noin ${nf(a.b.gir * 0.18, 1)}.`, tee: `${a.s.fir == null ? 'Väylätietoa ei ole,' : `Osut ${nf(a.s.fir)} %:iin väylistä`} ja saat ${nf(a.s.pen, 1)} rangaistusta kierroksella.` };
-      return `${top('Kierrokset')}<section class="sec" style="padding-top:0">${start}</section><section class="sec"><h2>${t.v > 0.2 ? `${t.name} ${t.id === 'short' ? 'maksaa' : 'maksavat'} ${nf(t.v, 1)} lyöntiä kierroksella` : 'Pelaat jo tavoitetasollasi'}</h2><p>${tips[t.id]}</p>
+      return `${top('Kierrokset')}<section class="act">${start}</section><section class="sec"><h2>${t.v > 0.2 ? `${t.name} ${t.id === 'short' ? 'maksaa' : 'maksavat'} ${nf(t.v, 1)} lyöntiä kierroksella` : 'Pelaat jo tavoitetasollasi'}</h2><p>${tips[t.id]}</p>
         <div class="light chips">${[3, 5, 10].map(k => `<button data-act="span" data-id="${k}" aria-pressed="${span === k}">${k} viimeistä</button>`).join('')}</div>
         <div class="bars">${show.map((x, i) => `<div class="bar ${i === 0 && x.v > 0.2 ? 'w' : ''}"><div class="h"><span>${x.name}</span><span>${x.v > 0.05 ? nf(x.v, 1) + ' lyöntiä' : x.v < -0.05 ? 'vahvuus, ' + nf(-x.v, 1) + ' parempi' : 'tavoitetasolla'}</span></div><div class="t"><i style="width:${x.v > 0.05 ? 100 * x.v / mx : 0}%"></i></div></div>`).join('')}</div>
         ${pro() ? '' : `<div class="lock"><h3>Kolme muuta osa-aluetta</h3><p>Näe myös ${a.list.slice(1).map(x => x.name.toLowerCase()).join(', ')}.</p><div class="btns"><button class="btn y" data-act="paywall">Avaa koko erittely</button></div></div>`}
@@ -147,10 +151,10 @@
       const ch = hist.length ? (st.hcp0 ?? hist[0].v) - h : 0, wait = st.hcp0 != null && st.rounds.filter(E.counts).length < 8;
       const A = n ? E.stats(st.rounds.slice(0, n)) : null, B = n ? E.stats(st.rounds.slice(-n)) : null;
       const rows = n ? [['Lyönnit', 'score', 1, 0], ['Putit', 'putts', 1, 0], ['Greenit', 'gir', 0, 1], ['Väylät', 'fir', 0, 1], ['Pelastukset', 'ud', 0, 1], ['Rangaistukset', 'pen', 1, 0]].filter(r => A[r[1]] != null && B[r[1]] != null) : [];
-      return `${top('Kehitys')}<section class="sec" style="padding-top:8px"><h2>${h == null ? 'Tasoitus lasketaan kolmesta kierroksesta' : wait ? `Tasoituksesi on ${nf(h, 1)}` : ch > 0 ? `Tasoitus on laskenut ${nf(ch, 1)}` : ch < 0 ? `Tasoitus on noussut ${nf(-ch, 1)}` : 'Tasoitus on ennallaan'}</h2>
+      return `${top('Kehitys')}<section class="sec"><h2>${h == null ? 'Tasoitus lasketaan kolmesta kierroksesta' : wait ? `Tasoituksesi on ${nf(h, 1)}` : ch > 0 ? `Tasoitus on laskenut ${nf(ch, 1)}` : ch < 0 ? `Tasoitus on noussut ${nf(-ch, 1)}` : 'Tasoitus on ennallaan'}</h2>
         ${h == null ? '' : `<p>${h > st.target ? `Nyt ${nf(h, 1)}. Tavoitteeseen on ${nf(h - st.target, 1)}.` : `Nyt ${nf(h, 1)}. Tavoite on saavutettu.`} <button class="lnk" data-act="profile">Muuta tavoitetta</button></p>${wait ? `<p class="fine">Luku on itse ilmoittamasi. Käyrä ja sovelluksen oma arvio alkavat, kun kahdeksan täyttä kierrosta on koossa. Nyt niitä on ${st.rounds.filter(E.counts).length}.</p>` : `<div class="chart" id="hc"></div>`}
         <p class="fine">Laskettu kahdeksasta parhaasta tuloksesta 20:stä tai pienemmällä määrällä kierroksia virallisen taulukon mukaan. Luku on arvio, ei virallinen tasoitus.</p>`}</section>
-      <section class="sec"><button class="row" data-go="dna"><span><b>Golf DNA</b><small>mitä sovellus on oppinut pelistäsi</small></span><span class="num">${nf(dna().know * 100)} %</span></button></section>
+      <section class="sec rows"><button class="row" data-go="dna"><span><b>Golf DNA</b><small>mitä sovellus on oppinut pelistäsi</small></span><span class="num">${nf(dna().know * 100)} %</span></button></section>
       ${n ? `<section class="sec"><h2>Näin peli on muuttunut</h2><table><thead><tr><th scope="col">Per kierros</th><th scope="col">Ensin</th><th scope="col">Nyt</th><th scope="col">Muutos</th></tr></thead><tbody>${rows.map(([a, k, inv, pc]) => { const d = B[k] - A[k], good = inv ? d < 0 : d > 0, z = Math.abs(d) < 0.05; return `<tr><td>${a}</td><td>${nf(A[k], pc ? 0 : 1)}${pc ? ' %' : ''}</td><td>${nf(B[k], pc ? 0 : 1)}${pc ? ' %' : ''}</td><td class="${z ? '' : good ? 'ok' : 'bad'}">${z ? '–' : (d > 0 ? '▲ ' : '▼ ') + nf(Math.abs(d), pc ? 0 : 1)}</td></tr>`; }).join('')}</tbody></table><p class="fine" style="margin-top:8px">${n} ensimmäistä ja ${n} viimeisintä kierrosta. Vihreä muutos on parannus.</p></section>` : ''}
       <section class="sec"><h2>Swingin pisteet</h2><div>${[...s].reverse().slice(0, pro() ? 12 : 3).map(x => `<div class="bar" style="margin-top:12px"><div class="h"><span>${day(x.d, 1)}</span><span>${x.v}</span></div><div class="t"><i style="width:${x.v}%"></i></div></div>`).join('') || '<p>Kuvaa ensimmäinen swingi, niin kehitys alkaa näkyä.</p>'}</div></section>
       ${proBand('Seuraa koko kautta', 'Pro säilyttää kaikki swingit ja vertaa niitä toisiinsa.')}`;
@@ -159,18 +163,17 @@
     peli: () => playView(), coach: () => coachView(), dna: () => dnaView()
   };
 
-  function hole(k) {
-    const P = [[62, 318], [118, 262], [236, 262], [292, 172]], B = t => [0, 1].map(i => (1 - t) ** 3 * P[0][i] + 3 * (1 - t) ** 2 * t * P[1][i] + 3 * (1 - t) * t * t * P[2][i] + t ** 3 * P[3][i]), b = B(0.08 + k * 0.84);
-    const tree = (x, y, r) => `<ellipse cx="${x + r * .5}" cy="${y + r * .55}" rx="${r}" ry="${r * .8}" fill="#07301f" opacity=".45"/><circle cx="${x}" cy="${y}" r="${r}" fill="#0b4329"/><circle cx="${x - r * .25}" cy="${y - r * .28}" r="${r * .62}" fill="#17613c"/>`;
-    return `<svg viewBox="0 0 390 350" role="img" aria-label="Golfväylä: pallo on ${Math.round(k * 100)} % matkasta tavoitteeseen"><rect width="390" height="350" fill="#146341"/><path d="M0 230Q90 180 180 215T390 90V350H0Z" fill="#19704a"/>
-      <path d="M22 350C60 262 128 226 205 224 258 220 246 166 262 132 280 92 350 104 346 162 342 236 268 296 196 304 140 310 118 326 112 350Z" fill="#3f9b57"/><path d="M52 350C82 282 142 246 214 244 268 238 262 184 276 150" fill="none" stroke="#54b069" stroke-width="16" stroke-linecap="round" opacity=".6"/>
-      <ellipse cx="300" cy="150" rx="50" ry="36" fill="#7ccd78"/><path d="M214 176q16-18 28 0t-6 24q-26 2-22-24Z" fill="#f0dfae"/><path d="M344 206q18-8 20 12t-20 16q-16-12 0-28Z" fill="#f0dfae"/><path d="M216 180q14-14 24-1" fill="none" stroke="#cdb67c" stroke-width="4"/>
-      ${tree(24, 262, 20)}${tree(172, 332, 17)}${tree(352, 268, 24)}${tree(318, 310, 18)}${tree(374, 320, 22)}${tree(372, 96, 18)}${tree(226, 118, 16)}
-      <path d="M${P.map(p => p.join(' ')).join(' ').replace(/^(\S+ \S+) /, '$1C')}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
-      <ellipse cx="292" cy="172" rx="6" ry="3" fill="#0a2f1f"/><path d="M292 172V92" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M293 92l44 13-44 14Z" fill="#e23b2a"/><path d="M292 172l34 14" stroke="#0a2f1f" stroke-width="3" opacity=".3"/>
-      <text x="292" y="82" text-anchor="middle" fill="#fff" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="24">${nf(st.target, 1)}</text>
-      <ellipse cx="${b[0] + 5}" cy="${b[1] + 8}" rx="11" ry="6" fill="#07301f" opacity=".5"/><circle cx="${b[0]}" cy="${b[1]}" r="10.5" fill="#ffd91a" stroke="#fff" stroke-width="2.5"/></svg>`;
-  }
+  // Golfpallo: kuopat jaetaan tasaisesti pallon pinnalle ja litistyvät reunaa kohti
+  const sphere = (R, id) => {
+    let d = ''; const r1 = n => +n.toFixed(1), c = Math.cos(0.5), s = Math.sin(0.5);
+    for (let i = 0; i < 400; i++) { const y = 1 - 2 * (i + 0.5) / 400, q = Math.sqrt(1 - y * y), a = i * 2.399963, X = q * Math.cos(a), Z = q * Math.sin(a), Y = y * c - Z * s, z = y * s + Z * c; if (z > 0.1) d += `<ellipse rx="${r1(0.073 * R * z)}" ry="${r1(0.073 * R)}" transform="translate(${r1(X * R)} ${r1(Y * R)}) rotate(${r1(Math.atan2(Y, X) * 57.3)})" opacity="${r1(0.35 + 0.65 * z)}"/>`; }
+    return `<defs><radialGradient id="b${id}" cx=".34" cy=".26" r=".86"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#f3f4f6"/><stop offset=".78" stop-color="#c3c9d2"/><stop offset="1" stop-color="#8b94a3"/></radialGradient><linearGradient id="d${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b6677" stop-opacity=".42"/><stop offset=".55" stop-color="#8f99a8" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".9"/></linearGradient><radialGradient id="v${id}"><stop offset="0" stop-color="#5d6675" stop-opacity=".55"/><stop offset="1" stop-color="#5d6675" stop-opacity="0"/></radialGradient></defs><ellipse cx="${R * 0.06}" cy="${R * 1.02}" rx="${R * 1.06}" ry="${R * 0.15}" fill="url(#v${id})"/><circle r="${R}" fill="url(#b${id})"/><g fill="url(#d${id})">${d}</g>`;
+  };
+  const BALL = sphere(134, 'k');
+  // k = matka lähtötasoituksesta tavoitteeseen, 0–1
+  const ball = k => { const R = 156, a = v => { const t = (-230 + 280 * v) * Math.PI / 180; return [(195 + R * Math.cos(t)).toFixed(1), (166 + R * Math.sin(t)).toFixed(1)].join(' '); }, arc = (v, c) => `<path d="M${a(0)}A${R} ${R} 0 ${v * 280 > 180 ? 1 : 0} 1 ${a(v)}" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round"/>`; return `<svg viewBox="0 0 390 326" aria-hidden="true"><g transform="translate(195 166)">${BALL}<circle r="96" fill="url(#wk)"/></g><defs><radialGradient id="wk"><stop offset="0" stop-color="#f7f8fa" stop-opacity=".9"/><stop offset=".55" stop-color="#f4f5f8" stop-opacity=".72"/><stop offset="1" stop-color="#f4f5f8" stop-opacity="0"/></radialGradient></defs>${arc(1, '#d2d6de')}${k > 0.01 ? arc(k, '#2447ff') : ''}</svg>`; };
+  // Ensimmäinen näkymä, kun sovellus avataan
+  const intro = () => `<section class="intro"><h1>Your Golf Coach</h1><h2>Parempi golf, <br>yksi asia <br>kerrallaan</h2><svg viewBox="-262 -262 524 560" aria-hidden="true">${sphere(262, 'i')}</svg><div><button class="btn" data-act="alku" data-id="uusi">Aloita</button><button class="btn w" data-act="alku" data-id="esim">Esimerkki</button></div></section>`;
 
   const planForm = () => `<fieldset><legend>Treenejä viikossa</legend><div class="light chips">${[2, 3, 4].map(n => `<button type="button" data-act="days" data-id="${n}" aria-pressed="${st.days === n}">${n}</button>`).join('')}</div></fieldset>
     <fieldset><legend>Missä voit treenata nyt?</legend><div class="light chips">${Object.entries(E.PLACE).map(([k, n]) => `<button type="button" data-act="place" data-id="${k}" aria-pressed="${st.places.includes(k)}">${n}</button>`).join('')}</div></fieldset>`;
@@ -439,7 +442,7 @@
   function helix(k, small) {
     const N = small ? 6 : 15, W = small ? 64 : 350, H = small ? 44 : 120, a = small ? 15 : 42, y = H / 2, p = i => [small ? 7 + i * (W - 14) / (N - 1) : 15 + i * (W - 30) / (N - 1), Math.sin(i * (small ? 1.05 : 0.72))], on = i => i < Math.round(k * N);
     const curve = s => { let d = ''; for (let i = 0; i <= (N - 1) * 6; i++) { const [x, q] = p(i / 6); d += `${i ? 'L' : 'M'}${x.toFixed(1)} ${(y + s * q * a).toFixed(1)}`; } return d; };
-    return `<svg class="helix" viewBox="0 0 ${W} ${H}" role="img" aria-label="Golf DNA, ${Math.round(k * 100)} % opittu">${Array.from({ length: N }, (_, i) => { const [x, q] = p(i); return `<path d="M${x} ${y - q * a}V${y + q * a}" stroke="${on(i) ? '#ffd91a' : 'currentColor'}" stroke-opacity="${on(i) ? 1 : 0.25}" stroke-width="${small ? 3 : 5}" stroke-linecap="round"/>`; }).join('')}<path d="${curve(1)}" fill="none" stroke="currentColor" stroke-width="${small ? 2.5 : 4}"/><path d="${curve(-1)}" fill="none" stroke="currentColor" stroke-opacity=".6" stroke-width="${small ? 2.5 : 4}"/></svg>`;
+    return `<svg class="helix" viewBox="0 0 ${W} ${H}" role="img" aria-label="Golf DNA, ${Math.round(k * 100)} % opittu">${Array.from({ length: N }, (_, i) => { const [x, q] = p(i); return `<path d="M${x} ${y - q * a}V${y + q * a}" stroke="${on(i) ? '#2447ff' : 'currentColor'}" stroke-opacity="${on(i) ? 1 : 0.25}" stroke-width="${small ? 3 : 5}" stroke-linecap="round"/>`; }).join('')}<path d="${curve(1)}" fill="none" stroke="currentColor" stroke-width="${small ? 2.5 : 4}"/><path d="${curve(-1)}" fill="none" stroke="currentColor" stroke-opacity=".6" stroke-width="${small ? 2.5 : 4}"/></svg>`;
   }
   function dnaView() {
     const x = dna(), name = id => E.DRILLS.find(d => d.id === id)?.n, pref = Object.entries(x.prefer), good = x.traits.filter(t => t.good), bads = x.traits.filter(t => !t.good), item = t => `<div class="trait ${t.good ? 'g' : ''}"><b>${t.title}</b><p>${t.text}</p></div>`;
@@ -551,8 +554,8 @@
   // ---------- Ohjaus ----------
   function render(keep) {
     const y = view.scrollTop; player?.pause(); chartRO.disconnect(); if (tab !== 'peli') gpsOff();
-    if (st.fresh) tab = 'koti'; view.innerHTML = V[tab](); if (!keep) view.scrollTop = 0; else view.scrollTop = y;
-    nav.hidden = !!st.fresh; nav.innerHTML = Object.entries(TABS).map(([k, n]) => `<button data-go="${k}" ${k === 'swingi' ? 'class="mid"' : ''} ${k === ({ peli: 'kierrokset', dna: 'coach' }[tab] || tab) ? 'aria-current="page"' : ''}><span>${svg(k)}</span>${n}</button>`).join('');
+    if (first || st.fresh) tab = 'koti'; view.innerHTML = first ? intro() : V[tab](); if (!keep) view.scrollTop = 0; else view.scrollTop = y;
+    nav.hidden = first || !!st.fresh; nav.innerHTML = Object.entries(TABS).map(([k, n]) => `<button data-go="${k}" ${k === 'swingi' ? 'class="mid"' : ''} ${k === ({ peli: 'kierrokset', dna: 'coach', kehitys: 'koti' }[tab] || tab) ? 'aria-current="page"' : ''}><span>${svg(k)}</span>${n}</button>`).join('');
     if (tab === 'swingi') { if (cam) { const v = $('#live'); v.srcObject = cam; v.play().catch(() => { }); } else if (!stop) mountPlayer(); }
     if ($('#hc')) { drawChart(); chartRO.observe($('#hc')); }
     if (st.fresh && !clubs) fillClubs(); if (tab === 'peli') playMount(); if (tab === 'coach') chatEnd();
@@ -560,6 +563,7 @@
   function go(t) { if (t !== tab) { if (cam && t !== 'swingi') camOff(); bad = null; } tab = t; render(); }
 
   const ACT = {
+    alku: d => { seen(); if (d.id !== mode) { mode = d.id; loadState(); } go('koti'); },
     close: closeSheet, paywall, profile, film, round: roundSheet, ...MORE, session: d => session(d.id), rdetail: d => roundDetail(d.id),
     pick: () => allowed() && $('#file-lib').click(), stop: () => { stop.on = true; stop = null; render(); }, camoff: () => { camOff(); render(); }, rec: record,
     sample: () => { player?.destroy(); player = null; src = null; focusM = null; bad = null; render(); },
@@ -575,14 +579,16 @@
     bill: d => { st.bill = d.id; save(); paywall(); },
     trial: () => { st.plan = 'trial'; st.trial = iso(new Date()); st.ended = false; save(); closeSheet(); render(); toast(`Pro on auki ${TRIAL} päivää. Maksuja ei veloiteta.`); },
     cancel: () => { st.plan = 'free'; save(); profile(); render(true); toast('Kokeilu peruttiin. Mitään ei veloiteta.'); },
-    reset: () => { gpsOff(); course = null; st = mode === 'uusi' ? blank() : seed(); save(); src = null; player = null; focusM = null; week = 0; closeSheet(); go('koti'); toast('Demo on alkutilassa.'); },
+    reset: () => { gpsOff(); course = null; st = mode === 'uusi' ? blank() : seed(); save(); src = null; player = null; focusM = null; week = 0; closeSheet(); first = true; go('koti'); toast('Demo on alkutilassa.'); },
     tick: d => { if (st.done[d.id]) delete st.done[d.id]; else st.done[d.id] = d.v; save(); const y = panel.scrollTop; session(d.s); panel.scrollTop = y; render(true); const s = makePlan().flatMap(w => w.ses).find(x => x.id === d.s); if (st.done[d.id]) toast(s && sesDone(s) ? 'Treeni tehty. Hyvää työtä!' : { e: 'Hyvä. Seuraava kerta on vaikeampi.', o: 'Hyvä. Taso pysyy samana.', d: 'Selvä. Seuraava kerta on helpompi.' }[d.v]); },
     rdel: (d, b) => { if (b.dataset.sure) { st.rounds = st.rounds.filter(r => r.id !== d.id); save(); closeSheet(); render(true); toast('Kierros poistettu.'); } else { b.dataset.sure = 1; b.textContent = 'Vahvista poisto'; } }
   };
+  const seen = () => { first = false; try { localStorage.setItem('taskupro.avaus', 1); } catch { } };
   const refresh = () => { const s = !sheet.hidden; render(true); if (s) { const y = panel.scrollTop; profile(); panel.scrollTop = y; } };
 
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-act],[data-go]'); if (!b) return;
+    if (first && b.dataset.act !== 'alku') seen();
     if (b.dataset.go) { closeSheet(); go(b.dataset.go); } else ACT[b.dataset.act](b.dataset, b);
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
